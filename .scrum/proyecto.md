@@ -26,3 +26,4 @@ Construir en Anypoint Studio las 15 APIs de Mandaditos Express a partir de los R
 - Cada historia de endpoint lleva copiado su contrato (ruta, parámetros, cuerpo, respuesta y códigos, sacados del RAML): la historia se entiende sin abrir `contratos/`.
 - Calendario hasta enero (2026-11-19): sprint 1 del 23-nov al 4-dic, sprint 2 del 7-dic al 21-dic (festivo 8-dic), sprint 3 del 22-dic al 6-ene (festivos 25-dic y 1-ene). Medio tiempo el 27-nov, el 24-dic y el 31-dic.
 - Los RAML de `contratos/raml/` mandan sobre lo publicado en Design Center y Exchange: todo cambio se hace primero en la carpeta, se valida y después se sube (2026-11-18).
+- Todo Listener de API usa `/api/v1/*`, igual que el `baseUri` de su RAML (`http://localhost:{puerto}/api/{version}`). El scaffolding de APIkit genera `/api/*` y no lee el `baseUri`: hay que cambiarlo a mano en cada API, System, Process y Experience (ella, 2026-11-30).

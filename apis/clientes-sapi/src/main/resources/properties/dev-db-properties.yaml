@@ -1,0 +1,9 @@
+api:
+  port: "8081"
+  host: "0.0.0.0"
+  
+db:
+  host: "localhost"
+  port: "5432"
+  database: "clientes"
+  user: "clientes_sapi"

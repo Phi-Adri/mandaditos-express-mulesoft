@@ -116,8 +116,8 @@
 - Cerrada: —
 - Historia: Como desarrolladora quiero el proyecto de `clientes-sapi` generado desde su RAML de Exchange, conectado a su base de datos y con el manejo de errores global, para empezar a construir sus endpoints y reutilizar los errores en las demás APIs.
 - Criterios de aceptación:
-  - [ ] El proyecto `clientes-sapi` se generó en Studio desde su RAML de Exchange y arranca en el puerto 8081.
-  - [ ] Está conectado a su base de datos (la de MDX-001).
+  - [x] El proyecto `clientes-sapi` se generó en Studio desde su RAML de Exchange y arranca en el puerto 8081. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`) y `GET http://localhost:8081/api/v1/clientes/cli-12` responde. — hecho el 2026-11-30: con `/api/v1/*` la URL del contrato da 200 (el ejemplo del RAML) y `/api/clientes/cli-12` da 404. La versión queda escrita a mano en el Listener, sin propiedad (decisión de ella).
+  - [x] Está conectado a su base de datos (la de MDX-001). — hecho el 2026-11-30: `SELECT current_database(), current_user, now()` respondió `clientes` / `clientes_sapi`. Datos en `properties/${env}-db-properties.yaml`, clave cifrada (Blowfish) en `securities-properties/${env}-db-secure.yaml`, llave por `-Dsecure.key`, `-Denv=dev` en los VM arguments, Generic Connection con driver `org.postgresql:postgresql` como `sharedLibrary`. Para la plantilla: «Test Connection» no recibe los VM arguments (falla con `${env}` y `${secure.key}`; con Run sí funciona), y tras agregar el driver hay que parar la app y volver a lanzarla («No suitable driver found» hasta entonces; confirmado por ella: con 42.7.2 y con 42.7.7 funciona igual, la versión no era la causa). Quitar el Select de prueba del flujo del GET en MDX-008.
   - [ ] Cada error responde con su código y el cuerpo `Error` (`codigo`, `mensaje`, `correlacion`): 400 `solicitud-invalida`, 401 `no-autorizado`, 404 `no-encontrado`, 500 `error-interno`; el `mensaje` no trae datos internos. La plantilla incluye también el 409 (`Conflicto`, con `objeto_actual` opcional) para las APIs que lo usan.
   - [ ] La C6 quedó decidida con el esqueleto delante y anotada.
   - [ ] Si la llamada trae `X-Correlation-ID`, ese valor aparece en el log y en el cuerpo de los errores; si no lo trae, Mule genera uno y pasa lo mismo.
@@ -181,6 +181,7 @@
   - [ ] La política está aplicada y hay una aplicación cliente con contrato que da su `client_id` y `client_secret`.
   - [ ] Una llamada sin credenciales o con credenciales falsas responde el error de la política (anotado el código y el cuerpo); una con las credenciales buenas responde 200.
   - [ ] Quedó anotado qué cambia frente al local (APIkit) y si el cuerpo del error sigue o no la estructura `Error` de los contratos.
+  - [ ] Se verificó en la documentación cómo expone CloudHub la app por HTTPS (quién pone el certificado) y si el `baseUri` de los RAML debe pasar de `http` a `https`; quedó anotado con la fuente (pedido de ella, 2026-11-30).
 - Notas: Registrada el 2026-11-19 (propuesta del 2026-11-18, aprobada por ella). Criterios y 3 puntos aprobados por ella (2026-11-19). Depende de MDX-006 y MDX-008. Contexto en la nota de MDX-006: la política solo existe en API Manager con API Autodiscovery; en local solo el APIkit exige los encabezados. ⚠️ Por verificar si la cuenta de prueba deja desplegar en CloudHub y aplicar políticas. Estimada contra MDX-008 (herramienta nueva, poco código). Riesgo nuevo (2026-11-24): en CloudHub la app no llega a la base de Docker local; hace falta una base PostgreSQL en internet. Candidata de ella: Clever Cloud, plan DEV gratis (doc oficial: solo pruebas, sin backups ni SLA, PostgreSQL 15). ⚠️ Por verificar: espacio y número de conexiones (fuentes no oficiales hablan de 256 MB y pocas conexiones; ajustar el pool del conector Database). Se decide al llegar a esta historia.
 
 ### MDX-009 · tiendas-sapi: crear el proyecto desde Exchange y su base de datos
@@ -193,7 +194,7 @@
 - Cerrada: —
 - Historia: Como desarrolladora quiero el proyecto de `tiendas-sapi` generado desde su RAML de Exchange y conectado a su base de datos para empezar a construir sus endpoints.
 - Criterios de aceptación:
-  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto.
+  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde.
   - [ ] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`.
   - [ ] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`.
   - [ ] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.
@@ -399,7 +400,7 @@
 - Cerrada: —
 - Historia: Como desarrolladora quiero el proyecto de `catalogo-sapi` generado desde su RAML de Exchange y conectado a su base de datos para empezar a construir sus endpoints.
 - Criterios de aceptación:
-  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto.
+  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde.
   - [ ] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`.
   - [ ] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`.
   - [ ] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.
@@ -663,7 +664,7 @@
 - Cerrada: —
 - Historia: Como desarrolladora quiero el proyecto de `pedidos-sapi` generado desde su RAML de Exchange y conectado a su base de datos para empezar a construir sus endpoints.
 - Criterios de aceptación:
-  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto.
+  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde.
   - [ ] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`.
   - [ ] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`.
   - [ ] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.
@@ -901,7 +902,7 @@
 - Cerrada: —
 - Historia: Como desarrolladora quiero el proyecto de `pagos-sapi` generado desde su RAML de Exchange y conectado a su base de datos para empezar a construir sus endpoints.
 - Criterios de aceptación:
-  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto.
+  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde.
   - [ ] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`.
   - [ ] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`.
   - [ ] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.
@@ -1086,7 +1087,7 @@
 - Cerrada: —
 - Historia: Como desarrolladora quiero el proyecto de `logistica-sapi` generado desde su RAML de Exchange y conectado a su base de datos para empezar a construir sus endpoints.
 - Criterios de aceptación:
-  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto.
+  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde.
   - [ ] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`.
   - [ ] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`.
   - [ ] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.

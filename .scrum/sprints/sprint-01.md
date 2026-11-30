@@ -20,7 +20,13 @@ Capacidad: 68 bloques (8 días completos + el 27-nov a medio tiempo; sin días n
 - Hice: MDX-002 hecha (Classic 5.19 elegido, en el README) y MDX-003 hecha (24 colas y 5 temas en `activemq.xml`, vencidos se descartan); commits `MDX-001, MDX-002…` (25-nov 15:20) y `MDX-003…` (25-nov 16:55). Repaso Feynman de ActiveMQ: preguntas 1 a 4 bien; hoy, la 5 (servicio `activemq` del `docker-compose.yml`): `image` y `ports` bien, falta `volumes`.
 - Haré: terminar el repaso (`volumes` y pregunta 5), `activemq.xml` por bloques, y volver a MDX-004 (subir `comun.zip` a Design Center y comprobar carpetas y archivos no referenciados). Cuántos bloques: no sabe.
 - Bloqueos: ninguno. Nota: muchos bloques cortados por distracciones (temas familiares); hoy el primero se cortó cerca de una hora por el desayuno en familia.
-- Bloques: 25-nov por la tarde sin registrar. 26-nov (estimados por la hora del chat): 4 completos + 3 cortados; fuera de 12:12 a 14:14; pausa de 14:49 a 15:37; de 15:37 a 19:00, 2 completos + 3 cortados (huecos sin mensajes de 16:00 a 16:54 y de 18:00 a 18:58, por confirmar con ella). Total del día: 6 completos + 6 cortados.
+- Bloques: 25-nov por la tarde sin registrar. 26-nov (estimados por la hora del chat): 4 completos + 3 cortados; fuera de 12:12 a 14:14; pausa de 14:49 a 15:37; de 15:37 a 19:00, 2 completos + 3 cortados (huecos sin mensajes de 16:00 a 16:54 y de 18:00 a 18:58: confirmado por ella el 30-nov, sí trabajó, con interrupciones). Total del día: 6 completos + 6 cortados.
+
+### 2026-11-30
+- Hice (27-nov, medio tiempo): MDX-004 hecha (`comun` 1.0.0 en Exchange; aviso «non root dependency» aceptado, opción A). MDX-005 hecha (las 6 System con rutas de `exchange_modules`, validadas y publicadas en Exchange). MDX-006 en curso: esqueleto de `clientes-sapi` generado en Studio desde Exchange (workspace `codigo/apis/`) y repaso Feynman del esqueleto (Listener → Router → 400). Commits `8008573` (15:23), `7bd9296` (16:02) y `3e3e953` (16:39).
+- Haré: terminar el repaso del esqueleto (las tres casillas: `path="/api/*"`, cómo elige el Router el flujo, qué responde una ruta que no existe) y construir `clientes-sapi` (MDX-006).
+- Bloqueos: ninguno.
+- Bloques: 27-nov: 3 completos + 2 cortados (estimados a mano, el cronómetro no se vio). Sprint: 14 de 25 puntos.
 
 ## Impedimentos
 | # | Desde | Qué bloquea | Historia | Acción siguiente | Estado |
