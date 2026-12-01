@@ -28,6 +28,12 @@ Capacidad: 68 bloques (8 días completos + el 27-nov a medio tiempo; sin días n
 - Bloqueos: ninguno.
 - Bloques: 27-nov: 3 completos + 2 cortados (estimados a mano, el cronómetro no se vio). Sprint: 14 de 25 puntos.
 
+### 2026-12-01
+- Hice (30-nov): repaso Feynman cerrado (esqueleto, `pom.xml`, `mule-artifact.json`, Maven y runtime; entradas nuevas en el glosario). MDX-006: criterio 1 (Listener `/api/v1/*`), criterio 2 (PostgreSQL con propiedades por `${env}` y clave cifrada), C6 decidida (opción A) y criterio de `client_id` (en local da 400). Archivo nuevo `notas-de-mejora.md`. Plan del manejador global armado con `construir-flujo`.
+- Haré: pendiente 4 decidido (opción A: `<error-handler ref="global-handle-error"/>` en `main`); construir el manejador global pieza por pieza en Studio y avanzar los criterios 3, 5, 7 y 8 de MDX-006. 3 bloques (fuera de 3:30 a 4 pm).
+- Bloqueos: ninguno.
+- Bloques: 30-nov: 5 completos + 1 cortado (uno de los completos estimado por ella, sin cronómetro). Sprint: 14 de 25 puntos; quedan 4 días (1 a 4 de diciembre) y faltan MDX-006 (5), MDX-008 (3) y MDX-049 (3).
+
 ## Impedimentos
 | # | Desde | Qué bloquea | Historia | Acción siguiente | Estado |
 |---|---|---|---|---|---|

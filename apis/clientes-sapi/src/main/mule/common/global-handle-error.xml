@@ -1,5 +1,133 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd"></mule>
+	xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd">
+
+	<error-handler name="global-handle-error">
+
+		<!-- 400: lo que APIkit rechaza contra el contrato -->
+		<on-error-propagate type="APIKIT:BAD_REQUEST">
+			<ee:transform doc:name="Error 400">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ codigo: "solicitud-invalida", mensaje: error.description, correlacion: correlationId }]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus">400</ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+			<logger level="WARN"
+				message='#["400 solicitud-invalida | correlacion: " ++ correlationId]' />
+		</on-error-propagate>
+
+		<!-- 404: ruta que no existe en el contrato -->
+		<on-error-propagate type="APIKIT:NOT_FOUND">
+			<ee:transform doc:name="Error 404">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ codigo: "no-encontrado", mensaje: "El recurso pedido no existe.", correlacion: correlationId }]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus">404</ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+			<logger level="WARN"
+				message='#["404 no-encontrado | correlacion: " ++ correlationId]' />
+		</on-error-propagate>
+
+		<!-- C6: 405, 406 y 415 salen como 400 con texto fijo -->
+		<on-error-propagate
+			type="APIKIT:METHOD_NOT_ALLOWED">
+			<ee:transform doc:name="Error 405 como 400">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ codigo: "solicitud-invalida", mensaje: "El método no está permitido para este recurso.", correlacion: correlationId }]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus">400</ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+			<logger level="WARN"
+				message='#["400 (405) solicitud-invalida | correlacion: " ++ correlationId]' />
+		</on-error-propagate>
+
+		<on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+			<ee:transform doc:name="Error 406 como 400">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ codigo: "solicitud-invalida", mensaje: "El formato de respuesta pedido no está disponible.", correlacion: correlationId }]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus">400</ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+			<logger level="WARN"
+				message='#["400 (406) solicitud-invalida | correlacion: " ++ correlationId]' />
+		</on-error-propagate>
+
+		<on-error-propagate
+			type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+			<ee:transform doc:name="Error 415 como 400">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ codigo: "solicitud-invalida", mensaje: "El formato del cuerpo enviado no es compatible.", correlacion: correlationId }]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus">400</ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+			<logger level="WARN"
+				message='#["400 (415) solicitud-invalida | correlacion: " ++ correlationId]' />
+		</on-error-propagate>
+
+		<!-- C6: 501 sale como 500 -->
+		<on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+			<ee:transform doc:name="Error 501 como 500">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ codigo: "error-interno", mensaje: "Ocurrió un error interno. Intenta de nuevo más tarde.", correlacion: correlationId }]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus">500</ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+			<logger level="ERROR"
+				message='#["500 (501) error-interno | correlacion: " ++ correlationId ++ " | " ++ (error.description default "")]' />
+		</on-error-propagate>
+
+		<!-- 500: cualquier otro error (por ejemplo, la base de datos caída). Siempre 
+			de último -->
+		<on-error-propagate type="ANY">
+			<ee:transform doc:name="Error 500">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ codigo: "error-interno", mensaje: "Ocurrió un error interno. Intenta de nuevo más tarde.", correlacion: correlationId }]]></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus">500</ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+			<logger level="ERROR"
+				message='#["500 error-interno | correlacion: " ++ correlationId ++ " | " ++ (error.description default "")]' />
+		</on-error-propagate>
+
+	</error-handler>
+</mule>

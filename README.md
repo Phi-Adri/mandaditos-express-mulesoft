@@ -67,6 +67,40 @@ Canal punto a punto, publicación-suscripción, identificador de correlación, i
 - **Mensaje vencido:** por defecto Classic lo manda a `ActiveMQ.DLQ`; para descartarlo hay que configurar `processExpired="false"`.
 - **Solo para local.** En la nube el broker vive aparte de CloudHub; está por decidir (historia MDX-050).
 
+### Plantilla de errores (MDX-006)
+
+Todas las APIs responden sus errores con el mismo cuerpo `Error` (`codigo`, `mensaje`, `correlacion`). La plantilla vive en `clientes-sapi`, en `src/main/mule/common/global-handle-error.xml`.
+
+| Error | Código | `codigo` | `mensaje` |
+|---|---|---|---|
+| `APIKIT:BAD_REQUEST` | 400 | `solicitud-invalida` | el de APIkit (`error.description`) |
+| `APIKIT:NOT_FOUND` (ruta que no existe) | 404 | `no-encontrado` | texto fijo |
+| `APIKIT:METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | 400 | `solicitud-invalida` | texto fijo |
+| `APIKIT:NOT_IMPLEMENTED` | 500 | `error-interno` | texto fijo |
+| `ANY` (cualquier otro: base de datos caída, etc.) | 500 | `error-interno` | texto fijo; la causa solo va al log |
+
+El 401 no está en la plantilla: en local, si faltan `client_id` o `client_secret`, APIkit responde 400; el 401 lo da API Manager (MDX-049).
+
+**Cómo se agrega a una API nueva:**
+
+1. Copiar `common/global-handle-error.xml` de `clientes-sapi` a `src/main/mule/common/` de la API nueva.
+2. En el flujo `main`, borrar el `<error-handler>` completo que trae el esqueleto y poner en su lugar `<error-handler ref="global-handle-error"/>` (se hace editando el XML).
+3. No tocar el `http:error-response` del Listener: ya responde con `vars.httpStatus` y `payload`, que deja listos el manejador.
+4. Los flujos de las rutas no llevan manejador propio: así su error sube a `main`. Si uno lo lleva, ese decide primero.
+5. En `global-config.xml`, antes de `configuration-properties`, agregar `<global-property name="env" value="dev" />`. Es solo para que el editor (DataSense) resuelva `${env}`; al correr manda el `-Denv` de los VM arguments.
+6. Si la API tiene endpoints con 409, agregar su rama (pendiente: criterio 3 de MDX-006).
+
+**Cómo se prueba** (con `client_id` y `client_secret` cualquiera):
+
+- Ruta que no existe → 404 con el cuerpo `Error`.
+- Con `X-Correlation-ID: prueba-001` → `prueba-001` en el cuerpo y en el log (campo `event:` y nuestro Logger). Sin el encabezado, Mule genera uno.
+- Base de datos apagada (Docker parado) → 500 `error-interno`; el log trae la causa real (por ejemplo, `Connection to localhost:5432 refused`).
+
+**Avisos esperados (no son fallas):**
+
+- DataSense marca «Couldn't find configuration property value for key ${secure.key}». Se deja así: la llave de cifrado no se escribe en el proyecto.
+- Por cada error salen dos entradas en el log: el bloque ERROR de Mule (`logException="true"`, como viene) y la línea de nuestro Logger.
+
 ## Estructura del repositorio
 
 ```

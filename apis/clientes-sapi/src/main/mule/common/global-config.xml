@@ -28,5 +28,6 @@ http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/cu
 	<db:config name="Database_Config" doc:name="Database Config" doc:id="625f7fd3-6326-4f43-abf3-b72ddbe6ddd9" >
 		<db:generic-connection url="jdbc:postgresql://${db.host}:${db.port}/${db.database}" driverClassName="org.postgresql.Driver" user="${db.user}" password="${secure::db.password}" />
 	</db:config>
+	<global-property doc:name="Global Property" doc:id="861aeb75-2f26-4aa1-89f0-e40c955fa2bc" name="env" value="qa" />
 
 </mule>

@@ -10,3 +10,6 @@ target/
 
 # Variables locales con claves (si se usan más adelante)
 .env
+
+# Notas personales de mejora (no se suben; pedido de ella, 2026-11-30)
+notas-de-mejora.md
