@@ -34,6 +34,12 @@ Capacidad: 68 bloques (8 días completos + el 27-nov a medio tiempo; sin días n
 - Bloqueos: ninguno.
 - Bloques: 30-nov: 5 completos + 1 cortado (uno de los completos estimado por ella, sin cronómetro). Sprint: 14 de 25 puntos; quedan 4 días (1 a 4 de diciembre) y faltan MDX-006 (5), MDX-008 (3) y MDX-049 (3).
 
+### 2026-12-02
+- Hice (1-dic): MDX-006: manejador de errores global en `common/global-handle-error.xml` referenciado desde `main` (opción A), con ramas 400, 404, 405/406/415 → 400, 501 → 500 y ANY → 500; probado en el GET de clientes (404, correlation ID con y sin encabezado, 500 con Docker apagado). Criterios 5 y 8 hechos (nota «Plantilla de errores» en el README).
+- Haré: criterio 3 (rama del 409 con `objeto_actual`) y criterio 7 (MUnit) de MDX-006; commit de lo de ayer. 3 bloques fijos + 2 variables.
+- Bloqueos: ninguno. Nota: sin energía eléctrica en la mañana.
+- Bloques: 1-dic: 2 completos + 1 cortado (dos anotados a mano). Sprint: 14 de 25 puntos; quedan 3 días (2 a 4 de diciembre) y faltan MDX-006 (5), MDX-008 (3) y MDX-049 (3).
+
 ## Impedimentos
 | # | Desde | Qué bloquea | Historia | Acción siguiente | Estado |
 |---|---|---|---|---|---|

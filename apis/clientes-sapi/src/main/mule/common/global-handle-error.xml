@@ -94,6 +94,30 @@ output application/json
 				message='#["400 (415) solicitud-invalida | correlacion: " ++ correlationId]' />
 		</on-error-propagate>
 
+
+		<!-- 409: conflicto lanzado por el flujo con Raise Error MDX:CONFLICTO. 
+			objeto_actual solo si el flujo dejó vars.objetoActual -->
+		<!-- [STUDIO:"On Error Propagate 409"]<on-error-propagate type="MDX:CONFLICTO" doc:name="On Error Propagate 409">
+			<ee:transform doc:name="Error 409">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+&#45;&#45;-
+{
+  codigo: "conflicto",
+  mensaje: error.description,
+  correlacion: correlationId,
+  (objeto_actual: vars.objetoActual) if (vars.objetoActual != null)
+}&#93;&#93;></ee:set-payload>
+				</ee:message>
+				<ee:variables>
+					<ee:set-variable variableName="httpStatus">409</ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+			<logger level="WARN"
+				message='#["409 conflicto | correlacion: " ++ correlationId ++ " | " ++ (error.description default "")&#93;' />
+		</on-error-propagate> [STUDIO] -->
+
 		<!-- C6: 501 sale como 500 -->
 		<on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
 			<ee:transform doc:name="Error 501 como 500">

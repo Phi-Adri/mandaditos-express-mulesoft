@@ -77,6 +77,7 @@ Todas las APIs responden sus errores con el mismo cuerpo `Error` (`codigo`, `men
 | `APIKIT:NOT_FOUND` (ruta que no existe) | 404 | `no-encontrado` | texto fijo |
 | `APIKIT:METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | 400 | `solicitud-invalida` | texto fijo |
 | `APIKIT:NOT_IMPLEMENTED` | 500 | `error-interno` | texto fijo |
+| `MDX:CONFLICTO` (lo lanza el flujo con Raise Error) | 409 | `conflicto` | la descripción del Raise Error; agrega `objeto_actual` solo si existe `vars.objetoActual` |
 | `ANY` (cualquier otro: base de datos caída, etc.) | 500 | `error-interno` | texto fijo; la causa solo va al log |
 
 El 401 no está en la plantilla: en local, si faltan `client_id` o `client_secret`, APIkit responde 400; el 401 lo da API Manager (MDX-049).
@@ -88,12 +89,12 @@ El 401 no está en la plantilla: en local, si faltan `client_id` o `client_secre
 3. No tocar el `http:error-response` del Listener: ya responde con `vars.httpStatus` y `payload`, que deja listos el manejador.
 4. Los flujos de las rutas no llevan manejador propio: así su error sube a `main`. Si uno lo lleva, ese decide primero.
 5. En `global-config.xml`, antes de `configuration-properties`, agregar `<global-property name="env" value="dev" />`. Es solo para que el editor (DataSense) resuelva `${env}`; al correr manda el `-Denv` de los VM arguments.
-6. Si la API tiene endpoints con 409, agregar su rama (pendiente: criterio 3 de MDX-006).
-
+6. La rama del 409 viene **comentada** en la plantilla (antes de `ANY`). Se descomenta solo en las APIs que tienen endpoints con 409: si queda activa sin que ningún Raise Error lance `MDX:CONFLICTO`, la app no compila (`Could not find error 'MDX:CONFLICTO'`, comprobado el 2026-12-02; decisión de ella: opción A). Para usarla, el flujo de la ruta: (a) si el objeto pudo cambiar antes (regla 4b), lo guarda en `vars.objetoActual`; (b) lanza un **Raise Error** con Type `MDX:CONFLICTO` y una Description para una persona. Si la regla es otra (por ejemplo, tienda sin productos), solo el paso (b).
 **Cómo se prueba** (con `client_id` y `client_secret` cualquiera):
 
 - Ruta que no existe → 404 con el cuerpo `Error`.
 - Con `X-Correlation-ID: prueba-001` → `prueba-001` en el cuerpo y en el log (campo `event:` y nuestro Logger). Sin el encabezado, Mule genera uno.
+- 409 (con un Raise Error `MDX:CONFLICTO` temporal en el flujo del GET): sin `vars.objetoActual` → cuerpo sin `objeto_actual`; con un Set Variable `objetoActual` antes → el cuerpo lo trae. Log: WARN `409 conflicto | correlacion: … | <descripción>`.
 - Base de datos apagada (Docker parado) → 500 `error-interno`; el log trae la causa real (por ejemplo, `Connection to localhost:5432 refused`).
 
 **Avisos esperados (no son fallas):**
