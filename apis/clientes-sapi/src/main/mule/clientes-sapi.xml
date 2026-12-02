@@ -43,23 +43,11 @@ output application/json
         </error-handler>
     </flow>
     <flow name="get:\clientes\(id_cliente):clientes-sapi-config">
-        <!-- [STUDIO:"objetoActual"]<set-variable value='#[{ id_pedido: 101, partes: [ { id_tienda: "tie-1", estado: "Cancelado" } &#93; }&#93;' doc:name="objetoActual" doc:id="3d92a952-ca97-4018-95dc-ffcd6989949e" variableName="objetoActual"/> [STUDIO] -->
-		<!-- [STUDIO:"Raise error"]<raise-error doc:name="Raise error" doc:id="ae5006a3-476c-4b4b-8c92-34567a5dd591" type="MDX:CONFLICTO" description="Prueba de conflicto sin objeto"/> [STUDIO] -->
 		<ee:transform doc:name="vars.id_cliente">
             <ee:variables>
                 <ee:set-variable variableName="id_cliente">attributes.uriParams.'id_cliente'</ee:set-variable>
             </ee:variables>
         </ee:transform>
-        <!-- [STUDIO:"Try"]<try doc:name="Try" doc:id="8dafe0ae-80af-4c47-9971-28fee09f5160" >
-			<db:select doc:name="Select-prueba" doc:id="6dd5715c-5aac-45b7-ad22-70d56050ba4b" config-ref="Database_Config" target="db">
-			<db:sql><![CDATA[SELECT current_database() AS base, current_user AS usuario, now() AS fecha_hora&#93;&#93;></db:sql>
-		</db:select>
-			<error-handler >
-				<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="4c3f3c69-7800-470a-a8da-1c285744afa9" >
-					<set-variable value="#[[&#93;&#93;" doc:name="db" doc:id="d41cac92-46f0-4537-bb5c-23bdf01b7256" variableName="db"/>
-				</on-error-continue>
-			</error-handler>
-		</try> [STUDIO] -->
 		<db:select doc:name="Select-cliente" doc:id="2286daaa-a39d-42a8-9198-d4f813798311" config-ref="Database_Config" target="cliente">
 			<db:sql><![CDATA[SELECT id_cliente, nombre, telefono, correo FROM clientes WHERE id_cliente = :id_cliente]]></db:sql>
 			<db:input-parameters ><![CDATA[#[{id_cliente: vars.id_cliente}]]]></db:input-parameters>
