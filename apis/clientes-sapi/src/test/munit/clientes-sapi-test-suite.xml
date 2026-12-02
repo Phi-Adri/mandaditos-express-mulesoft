@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="clientes-sapi-test-suite.xml" />
+
+	<!-- MDX-008, criterios 1 y 6: cli-12 responde exactamente el ejemplo del contrato.
+		La base de datos está simulada: los dos Select del flujo se reconocen por su doc:name
+		(Select-cliente y Select-direcciones, decisión B del 2026-12-02). -->
+	<munit:test name="cliente-existente-responde-200-con-direcciones"
+		description="cli-12 devuelve el Cliente con sus direcciones, igual al ejemplo del contrato">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-cliente" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-cliente" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<!-- El Select tiene Target Variable: el simulacro devuelve la variable, no el payload -->
+					<munit-tools:variables>
+						<munit-tools:variable key="cliente" value='#[[{ id_cliente: "cli-12", nombre: "Laura Gómez", telefono: "3001234567", correo: "laura@correo.com" }]]' mediaType="application/java" />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Simula Select-direcciones" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-direcciones" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<!-- El Select tiene Target Variable: el simulacro devuelve la variable, no el payload -->
+					<munit-tools:variables>
+						<munit-tools:variable key="direcciones" value='#[[{ id_direccion: "dir-1", texto: "Cra 7 # 45-10" }]]' mediaType="application/java" />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada GET /clientes/cli-12">
+				<munit:attributes value='#[{ uriParams: { id_cliente: "cli-12" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="GET /clientes/{id_cliente}" name="get:\clientes\(id_cliente):clientes-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<!-- Valor esperado: el ejemplo 200 del contrato (cliente.raml), escrito a mano -->
+			<munit-tools:assert-that doc:name="Cuerpo igual al ejemplo" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					id_cliente: "cli-12",
+					nombre: "Laura Gómez",
+					telefono: "3001234567",
+					correo: "laura@correo.com",
+					direcciones: [ { id_direccion: "dir-1", texto: "Cra 7 # 45-10" } ]
+				})]'
+				message="El cuerpo no es igual al ejemplo del contrato" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-008, criterio 3: un cliente sin direcciones responde 200 con "direcciones": [].
+		Otro cliente (cli-15) para que una respuesta fija no pueda pasar. -->
+	<munit:test name="cliente-sin-direcciones-responde-200-con-lista-vacia"
+		description="cli-15 no tiene direcciones: la lista sale vacía">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-cliente" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-cliente" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<!-- El Select tiene Target Variable: el simulacro devuelve la variable, no el payload -->
+					<munit-tools:variables>
+						<munit-tools:variable key="cliente" value='#[[{ id_cliente: "cli-15", nombre: "Pedro Ruiz", telefono: "3109876543", correo: "pedro@correo.com" }]]' mediaType="application/java" />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Simula Select-direcciones sin filas" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-direcciones" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<!-- El Select tiene Target Variable: el simulacro devuelve la variable, no el payload -->
+					<munit-tools:variables>
+						<munit-tools:variable key="direcciones" value="#[[]]" mediaType="application/java" />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada GET /clientes/cli-15">
+				<munit:attributes value='#[{ uriParams: { id_cliente: "cli-15" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="GET /clientes/{id_cliente}" name="get:\clientes\(id_cliente):clientes-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<!-- Valor esperado escrito a mano: criterio 3 (decisión de ella del 2026-11-18) -->
+			<munit-tools:assert-that doc:name="Cliente con lista vacía" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					id_cliente: "cli-15",
+					nombre: "Pedro Ruiz",
+					telefono: "3109876543",
+					correo: "pedro@correo.com",
+					direcciones: []
+				})]'
+				message="El cliente sin direcciones no responde con la lista vacía" />
+		</munit:validation>
+	</munit:test>
+
+</mule>

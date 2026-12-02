@@ -43,7 +43,9 @@ output application/json
         </error-handler>
     </flow>
     <flow name="get:\clientes\(id_cliente):clientes-sapi-config">
-        <ee:transform doc:name="Transform Message">
+        <!-- [STUDIO:"objetoActual"]<set-variable value='#[{ id_pedido: 101, partes: [ { id_tienda: "tie-1", estado: "Cancelado" } &#93; }&#93;' doc:name="objetoActual" doc:id="3d92a952-ca97-4018-95dc-ffcd6989949e" variableName="objetoActual"/> [STUDIO] -->
+		<!-- [STUDIO:"Raise error"]<raise-error doc:name="Raise error" doc:id="ae5006a3-476c-4b4b-8c92-34567a5dd591" type="MDX:CONFLICTO" description="Prueba de conflicto sin objeto"/> [STUDIO] -->
+		<ee:transform doc:name="vars.id_cliente">
             <ee:variables>
                 <ee:set-variable variableName="id_cliente">attributes.uriParams.'id_cliente'</ee:set-variable>
             </ee:variables>
@@ -58,27 +60,27 @@ output application/json
 				</on-error-continue>
 			</error-handler>
 		</try> [STUDIO] -->
-		<db:select doc:name="Select-prueba" doc:id="2286daaa-a39d-42a8-9198-d4f813798311" config-ref="Database_Config" target="db">
-			<db:sql><![CDATA[SELECT current_database() AS base, current_user AS usuario, now() AS fecha_hora]]></db:sql>
+		<db:select doc:name="Select-cliente" doc:id="2286daaa-a39d-42a8-9198-d4f813798311" config-ref="Database_Config" target="cliente">
+			<db:sql><![CDATA[SELECT id_cliente, nombre, telefono, correo FROM clientes WHERE id_cliente = :id_cliente]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{id_cliente: vars.id_cliente}]]]></db:input-parameters>
 		</db:select>
-		<ee:transform doc:name="Transform Message">
+		<db:select doc:name="Select-direcciones" doc:id="55b052f7-8d45-4def-8a3f-18aebcd9c969" config-ref="Database_Config" target="direcciones">
+			<db:sql><![CDATA[SELECT id_direccion, texto FROM direcciones WHERE id_cliente = :id_cliente]]></db:sql>
+			<db:input-parameters><![CDATA[#[{id_cliente: vars.id_cliente}]]]></db:input-parameters>
+		</db:select>
+		<ee:transform doc:name="build_obj_client">
             <ee:message>
                 <ee:set-payload><![CDATA[%dw 2.0
 output application/json
+var cliente = vars.cliente[0]
 ---
 {
-	db: vars.db,
-  id_cliente: "cli-12",
-  nombre: "Laura Gómez",
-  telefono: "3001234567",
-  correo: "laura@correo.com",
-  direcciones: [
-    {
-      id_direccion: "dir-1",
-      texto: "Cra 7 # 45-10"
-    }
-  ]
-} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+  id_cliente: cliente.id_cliente,
+  nombre: cliente.nombre,
+  telefono: cliente.telefono,
+  correo: cliente.correo,
+  direcciones: vars.direcciones map { id_direccion: $.id_direccion, texto: $.texto }
+}]]></ee:set-payload>
             </ee:message>
         </ee:transform>
     </flow>
