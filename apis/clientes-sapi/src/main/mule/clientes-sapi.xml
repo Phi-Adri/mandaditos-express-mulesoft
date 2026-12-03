@@ -43,6 +43,7 @@ output application/json
         </error-handler>
     </flow>
     <flow name="get:\clientes\(id_cliente):clientes-sapi-config">
+		<logger level="INFO" doc:name="inicio" doc:id="c0f2e7c6-69f2-4138-8ab1-4f55a23eb67a" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /clientes/" ++ attributes.uriParams.id_cliente ++ " | inicio | correlacion: " ++ correlationId]'/>
 		<ee:transform doc:name="vars.id_cliente">
             <ee:variables>
                 <ee:set-variable variableName="id_cliente">attributes.uriParams.'id_cliente'</ee:set-variable>
@@ -76,5 +77,6 @@ var cliente = vars.cliente[0]
 }]]></ee:set-payload>
             </ee:message>
         </ee:transform>
+		<logger level="INFO" doc:name="fin" doc:id="2009d1aa-e0fb-4601-b0bb-a65d12813230" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /clientes/" ++ vars.id_cliente ++ " | fin 200 | direcciones: " ++ (sizeOf(payload.direcciones) as String) ++ " | correlacion: " ++ correlationId]'/>
     </flow>
 </mule>
