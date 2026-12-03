@@ -108,17 +108,17 @@
 
 ### MDX-006 · clientes-sapi: crear el proyecto desde Exchange, su base de datos y la estructura de errores
 - Tipo: tarea
-- Estado: en-curso
+- Estado: hecha
 - Puntos: 5
 - Sprint: 1
 - Épica: Preparar el terreno
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-03
 - Historia: Como desarrolladora quiero el proyecto de `clientes-sapi` generado desde su RAML de Exchange, conectado a su base de datos y con el manejo de errores global, para empezar a construir sus endpoints y reutilizar los errores en las demás APIs.
 - Criterios de aceptación:
   - [x] El proyecto `clientes-sapi` se generó en Studio desde su RAML de Exchange y arranca en el puerto 8081. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`) y `GET http://localhost:8081/api/v1/clientes/cli-12` responde. — hecho el 2026-11-30: con `/api/v1/*` la URL del contrato da 200 (el ejemplo del RAML) y `/api/clientes/cli-12` da 404. La versión queda escrita a mano en el Listener, sin propiedad (decisión de ella).
   - [x] Está conectado a su base de datos (la de MDX-001). — hecho el 2026-11-30: `SELECT current_database(), current_user, now()` respondió `clientes` / `clientes_sapi`. Datos en `properties/${env}-db-properties.yaml`, clave cifrada (Blowfish) en `securities-properties/${env}-db-secure.yaml`, llave por `-Dsecure.key`, `-Denv=dev` en los VM arguments, Generic Connection con driver `org.postgresql:postgresql` como `sharedLibrary`. Para la plantilla: «Test Connection» no recibe los VM arguments (falla con `${env}` y `${secure.key}`; con Run sí funciona), y tras agregar el driver hay que parar la app y volver a lanzarla («No suitable driver found» hasta entonces; confirmado por ella: con 42.7.2 y con 42.7.7 funciona igual, la versión no era la causa). Quitar el Select de prueba del flujo del GET en MDX-008.
-  - [ ] Cada error responde con su código y el cuerpo `Error` (`codigo`, `mensaje`, `correlacion`): 400 `solicitud-invalida`, 401 `no-autorizado`, 404 `no-encontrado`, 500 `error-interno`; el `mensaje` no trae datos internos. La plantilla incluye también el 409 (`Conflicto`, con `objeto_actual` opcional) para las APIs que lo usan. — hecho el 2026-12-02: 400 (`client_secret` faltante), 404 y 500 probados el 30-nov y el 1-dic; el 401 no va en la plantilla (en local da 400, lo pone API Manager). Rama `MDX:CONFLICTO` probada con un Raise Error temporal en el GET: sin variable → 409 sin `objeto_actual`; con `vars.objetoActual` (pedido 101 de mentira) → 409 con el objeto; WARN `409 conflicto | correlacion: prueba-001 | …`. README actualizado (tabla, paso 6, pruebas). Sin ningún Raise Error que lance `MDX:CONFLICTO`, Maven no compila («Could not find error 'MDX:CONFLICTO'»); decisión de ella (opción A, entre A rama solo donde hay 409, B subflujo que declare el tipo, C `when` en vez de `type`): la rama queda **comentada** en la plantilla y se descomenta en las APIs con 409. `clientes-sapi` no tiene 409.
+  - [x] Cada error responde con su código y el cuerpo `Error` (`codigo`, `mensaje`, `correlacion`): 400 `solicitud-invalida`, 401 `no-autorizado`, 404 `no-encontrado`, 500 `error-interno`; el `mensaje` no trae datos internos. La plantilla incluye también el 409 (`Conflicto`, con `objeto_actual` opcional) para las APIs que lo usan. — hecho el 2026-12-02: 400 (`client_secret` faltante), 404 y 500 probados el 30-nov y el 1-dic; el 401 no va en la plantilla (en local da 400, lo pone API Manager). Rama `MDX:CONFLICTO` probada con un Raise Error temporal en el GET: sin variable → 409 sin `objeto_actual`; con `vars.objetoActual` (pedido 101 de mentira) → 409 con el objeto; WARN `409 conflicto | correlacion: prueba-001 | …`. README actualizado (tabla, paso 6, pruebas). Sin ningún Raise Error que lance `MDX:CONFLICTO`, Maven no compila («Could not find error 'MDX:CONFLICTO'»); decisión de ella (opción A, entre A rama solo donde hay 409, B subflujo que declare el tipo, C `when` en vez de `type`): la rama queda **comentada** en la plantilla y se descomenta en las APIs con 409. `clientes-sapi` no tiene 409.
   - [x] La C6 quedó decidida con el esqueleto delante y anotada. — 2026-11-30, opción A: 405, 406 y 415 → 400 `solicitud-invalida`; 501 → 500 `error-interno`; ruta inexistente sigue en 404; sin cambios al contrato (`spec-plugin-construir-flujo.md`, C6).
   - [x] Si la llamada trae `X-Correlation-ID`, ese valor aparece en el log y en el cuerpo de los errores; si no lo trae, Mule genera uno y pasa lo mismo. — hecho el 2026-12-01 con `GET /api/v1/cliente/cli-123` (ruta inexistente → 404): sin encabezado, cuerpo y log con `d8bb1bf0-…` generado por Mule; con `X-Correlation-ID: prueba-001`, cuerpo, WARN y campo `event:` del log con `prueba-001`. El Listener toma el encabezado solo, sin configurar nada.
   - [x] En local la API exige `client_id` y `client_secret` en los encabezados (APIkit) y funciona con valores cualquiera; quedó anotado qué responde si faltan. — 2026-11-30: sin `client_secret` responde 400 (`APIKIT:BAD_REQUEST`). Decisión de ella: en local queda 400 `solicitud-invalida`; el 401 lo da API Manager (MDX-049). Que el 401 de la política no tenga la estructura `Error` quedó en `notas-de-mejora.md`.
@@ -140,20 +140,20 @@
 
 ### MDX-008 · clientes-sapi: GET /clientes/{id_cliente}
 - Tipo: historia
-- Estado: en-curso
+- Estado: hecha
 - Puntos: 3
 - Sprint: 1
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-03
 - Historia: Como realizar-pedido-papi quiero leer el cliente con sus direcciones para copiar `cliente` y `direccion_entrega` al pagar (decisión 50).
 - Criterios de aceptación:
-  - [ ] `GET /clientes/cli-12` responde 200 con el cliente y todas sus direcciones, en la forma del ejemplo.
-  - [ ] `GET /clientes/no-existe` responde 404 con `codigo: no-encontrado`, un `mensaje` sin datos internos y la `correlacion`.
-  - [ ] Un cliente sin direcciones responde 200 con `"direcciones": []`.
-  - [ ] La base de datos de `clientes-sapi` tiene el cliente `cli-12` de prueba, cargado con un script del repositorio.
-  - [ ] Hay pruebas MUnit en verde para el 200 y el 404, con la base de datos simulada.
-  - [ ] La respuesta no trae campos que no estén en el tipo `Cliente`.
+  - [x] `GET /clientes/cli-12` responde 200 con el cliente y todas sus direcciones, en la forma del ejemplo.
+  - [x] `GET /clientes/no-existe` responde 404 con `codigo: no-encontrado`, un `mensaje` sin datos internos y la `correlacion`.
+  - [x] Un cliente sin direcciones responde 200 con `"direcciones": []`.
+  - [x] La base de datos de `clientes-sapi` tiene el cliente `cli-12` de prueba, cargado con un script del repositorio.
+  - [x] Hay pruebas MUnit en verde para el 200 y el 404, con la base de datos simulada.
+  - [x] La respuesta no trae campos que no estén en el tipo `Cliente`.
 - Notas: Historia patrón de 3 puntos (aprobada el 2026-11-18): las demás se estiman comparándolas con esta. Depende de MDX-006. Decisión de ella (2026-11-18): cliente sin direcciones = 200 con lista vacía; si al pagar falta la dirección, lo decide `realizar-pedido-papi` (regla de negocio en Process). Contrato (copia de `clientes-sapi.raml`):
 
   | | |
@@ -170,7 +170,7 @@
   - [x] cliente-existente-responde-200-con-direcciones — verde (2026-12-02, corrida en Studio: Maven 3.10 no es compatible con mule-maven-plugin 4.10). Pasa con la respuesta fija del esqueleto, sin rojo previo; la prueba 2 obliga a leer la base. Se quitó el Select de prueba y lo comentado de MDX-006 (criterios 1 y 6: compara el cuerpo completo con el ejemplo)
   - [x] cliente-sin-direcciones-responde-200-con-lista-vacia — verde (2026-12-02; criterio 3). Flujo con `Select-cliente` (target `cliente`), `Select-direcciones` (target `direcciones`) y Transform `build_obj_client`. Aprendido: el `mock-when` de un Select con Target Variable no llena la variable con `then-return` → `payload`; hay que devolverla con `munit-tools:variables` (la prueba depende del nombre del target). Los Errors `MULE:CANCELLED` / `SocketException` de una corrida en Studio no eran la causa: se vio en Debug.
   - [x] cliente-inexistente-responde-404-no-encontrado (criterio 2) — verde el 2026-12-03 (rojo previo: 200 en vez de 404). Flujo: Choice `isEmpty(vars.cliente)` → Raise Error `MDX:NO_ENCONTRADO`; rama 404 del global con `type="APIKIT:NOT_FOUND, MDX:NO_ENCONTRADO"` (decisión de ella). La prueba llama por HTTP con `enable-flow-sources` para revisar el cuerpo `Error` (no depende del tipo de error que lance el flujo). Rojo esperado: hoy responde 200 con campos vacíos.
-  - [ ] manual: el script del repositorio crea las tablas y carga `cli-12`; `GET /clientes/cli-12` contra Docker responde el ejemplo (criterio 4)
+  - [x] manual: el script del repositorio crea las tablas y carga `cli-12`; `GET /clientes/cli-12` contra Docker responde el ejemplo (criterio 4) — hecho el 2026-12-03: `db/clientes/01-tablas.sql` y `02-datos-prueba.sql` (se pueden repetir; se corren con `cmd /c "docker exec -i … < archivo"` porque `Get-Content |` de PowerShell 5.1 daña las tildes); Postman respondió 200 igual al ejemplo
 
 ### MDX-049 · clientes-sapi: probar Client ID enforcement en API Manager
 - Tipo: investigación
