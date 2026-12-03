@@ -17,7 +17,7 @@
 		MUnit no arranca los Listener por defecto: cada prueba enciende clientes-sapi-main
 		con enable-flow-sources. -->
 	<http:request-config name="Llamar-a-clientes-sapi-errores">
-		<http:request-connection host="localhost" port="${api.port}" />
+		<http:request-connection host="localhost" port="${http.port}" />
 	</http:request-config>
 
 	<!-- 404 por ruta que no existe (APIKIT:NOT_FOUND), con X-Correlation-ID -->

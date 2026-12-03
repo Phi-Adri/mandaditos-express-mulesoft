@@ -13,7 +13,7 @@
 
 	<!-- Para las pruebas que llaman a la API por HTTP (pasan por el Listener y el manejador de main) -->
 	<http:request-config name="Llamar-a-clientes-sapi">
-		<http:request-connection host="localhost" port="${api.port}" />
+		<http:request-connection host="localhost" port="${http.port}" />
 	</http:request-config>
 
 	<!-- MDX-008, criterios 1 y 6: cli-12 responde exactamente el ejemplo del contrato.

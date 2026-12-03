@@ -1,0 +1,12 @@
+http:
+  port: "8081"
+  host: "0.0.0.0"
+  
+db:
+  host: "brhuojte6cozc3jrcyrw-postgresql.services.clever-cloud.com"
+  port: "50015"
+  database: "brhuojte6cozc3jrcyrw"
+  user: "uhyhsjfa7norcobdxiba"
+  
+instance:
+  apiId: "21338419"

@@ -131,6 +131,16 @@ Los RAML de las 15 APIs y sus fragments comunes (tipos, seguridad, encabezados, 
 3. Correr cada API desde Studio. Cada una usa su puerto de la tabla de arriba.
 4. Correr las pruebas: `mvn test` dentro de cada proyecto.
 
+**En local**, cada API corre con estos VM arguments: `-Denv=dev`, `-Dsecure.key=…` y `-Danypoint.platform.gatekeeper=disabled`. El último hace falta porque la app tiene API Autodiscovery: sin él, el Gatekeeper responde 503 mientras la app no logre conectarse con API Manager, y en local nunca se conecta.
+
+### En la nube (MDX-049)
+
+- **CloudHub 2.0**, Shared Space US East (Ohio), canal Edge. El Listener usa `${http.port}`, que lo pone la plataforma. El `https://` de la URL pública lo pone CloudHub; la app sigue escuchando en HTTP.
+- **Base de datos:** Clever Cloud, plan DEV gratis. Un add-on PostgreSQL por System API, con 5 conexiones cada uno. Las tablas se crean con los mismos scripts de `db/`, pasándole a `psql` la Connection URI del add-on.
+- **Properties en Runtime Manager:** `env=qa`, `secure.key`, `anypoint.platform.client_id` y `anypoint.platform.client_secret` (los del entorno, en Access Management > Environments). El Gatekeeper no se desactiva allá.
+- **Seguridad:** API Manager con la política Client ID Enforcement. Si faltan las credenciales o son falsas, responde 401 con su propio cuerpo (`{"error": …}`), no con la estructura `Error`.
+- Las credenciales se guardan en `.env`, que no se sube. Los nombres de las claves están en `.env.example`.
+
 ## Cómo se trabaja
 
 El trabajo se organiza con Scrum en `.scrum/`, en sprints de 10 días hábiles. Cada historia se construye en ciclos rojo-verde con MUnit, y los commits llevan el ID de la historia (`MDX-008: ...`).
