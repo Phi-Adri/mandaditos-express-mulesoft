@@ -40,6 +40,12 @@ Capacidad: 68 bloques (8 días completos + el 27-nov a medio tiempo; sin días n
 - Bloqueos: ninguno. Nota: sin energía eléctrica en la mañana.
 - Bloques: 1-dic: 2 completos + 1 cortado (dos anotados a mano). Sprint: 14 de 25 puntos; quedan 3 días (2 a 4 de diciembre) y faltan MDX-006 (5), MDX-008 (3) y MDX-049 (3).
 
+### 2026-12-03
+- Hice (2-dic): MDX-006 criterio 3 (rama 409 `MDX:CONFLICTO`, comentada en la plantilla). MDX-008: pruebas MUnit 1 y 2 en verde; flujo del GET de clientes refactorizado con dos Select y Transform (opción B). Commits `441b558` (17:48), `65dc134` (17:48) y `27f01b8` (17:51).
+- Haré: completar las pruebas unitarias: MDX-008 prueba 3 (404 de cliente inexistente) y la prueba manual contra Docker; MDX-006 criterio 7 (MUnit del 404, 500 y correlation ID). 5 bloques.
+- Bloqueos: ninguno.
+- Bloques: 2-dic: 3 completos + 1 cortado (uno de 40 min anotado a mano). Sprint: 14 de 25 puntos; mañana (4-dic) es el último día del sprint y faltan MDX-006 (5), MDX-008 (3) y MDX-049 (3).
+
 ## Impedimentos
 | # | Desde | Qué bloquea | Historia | Acción siguiente | Estado |
 |---|---|---|---|---|---|

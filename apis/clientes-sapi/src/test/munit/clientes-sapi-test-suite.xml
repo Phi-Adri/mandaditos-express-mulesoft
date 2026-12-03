@@ -2,12 +2,19 @@
 
 <mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
 	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
 	xsi:schemaLocation="
 		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
 		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
 		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
 	<munit:config name="clientes-sapi-test-suite.xml" />
+
+	<!-- Para las pruebas que llaman a la API por HTTP (pasan por el Listener y el manejador de main) -->
+	<http:request-config name="Llamar-a-clientes-sapi">
+		<http:request-connection host="localhost" port="${api.port}" />
+	</http:request-config>
 
 	<!-- MDX-008, criterios 1 y 6: cli-12 responde exactamente el ejemplo del contrato.
 		La base de datos está simulada: los dos Select del flujo se reconocen por su doc:name
@@ -103,6 +110,60 @@
 					direcciones: []
 				})]'
 				message="El cliente sin direcciones no responde con la lista vacía" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-008, criterio 2: un cliente que no existe responde 404 no-encontrado.
+		Se llama por HTTP (no con flow-ref) para que el error pase por el manejador de main
+		y se pueda revisar el cuerpo Error. La prueba no depende del tipo de error que lance
+		el flujo: solo mira lo que recibe quien llama. -->
+	<munit:test name="cliente-inexistente-responde-404-no-encontrado"
+		description="cli-999 no está en la base: 404 con codigo no-encontrado y la correlación">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="clientes-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-cliente sin filas" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-cliente" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="cliente" value="#[[]]" mediaType="application/java" />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Simula Select-direcciones sin filas" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-direcciones" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="direcciones" value="#[[]]" mediaType="application/java" />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="GET /api/v1/clientes/cli-999" method="GET" config-ref="Llamar-a-clientes-sapi"
+				path="/api/v1/clientes/cli-999" sendCorrelationId="NEVER">
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-cli-999" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 404" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(404)]" message="El cliente inexistente no responde 404" />
+			<munit-tools:assert-that doc:name="codigo no-encontrado" expression="#[payload.codigo]"
+				is='#[MunitTools::equalTo("no-encontrado")]' message="El codigo no es no-encontrado" />
+			<munit-tools:assert-that doc:name="Correlación" expression="#[payload.correlacion]"
+				is='#[MunitTools::equalTo("prueba-cli-999")]' message="El error no trae la correlación recibida" />
+			<!-- Sin datos internos: el mensaje no repite el id ni habla de SQL o de la base -->
+			<munit-tools:assert-that doc:name="Mensaje sin datos internos"
+				expression="#[(payload.mensaje default '') matches /(?i).*(select|sql|postgres|jdbc|5432).*/]"
+				is="#[MunitTools::equalTo(false)]" message="El mensaje trae datos internos" />
 		</munit:validation>
 	</munit:test>
 

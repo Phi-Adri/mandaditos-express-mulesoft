@@ -27,7 +27,7 @@ output application/json
 		</on-error-propagate>
 
 		<!-- 404: ruta que no existe en el contrato -->
-		<on-error-propagate type="APIKIT:NOT_FOUND">
+		<on-error-propagate type="APIKIT:NOT_FOUND, MDX:NO_ENCONTRADO" enableNotifications="true" logException="true">
 			<ee:transform doc:name="Error 404">
 				<ee:message>
 					<ee:set-payload><![CDATA[%dw 2.0
@@ -40,7 +40,7 @@ output application/json
 				</ee:variables>
 			</ee:transform>
 			<logger level="WARN"
-				message='#["404 no-encontrado | correlacion: " ++ correlationId]' />
+				message='#["404 no-encontrado " ++ error.errorType.namespace ++ ":" ++ error.errorType.identifier ++ "| correlacion: " ++ correlationId]' />
 		</on-error-propagate>
 
 		<!-- C6: 405, 406 y 415 salen como 400 con texto fijo -->

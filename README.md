@@ -74,7 +74,7 @@ Todas las APIs responden sus errores con el mismo cuerpo `Error` (`codigo`, `men
 | Error | Código | `codigo` | `mensaje` |
 |---|---|---|---|
 | `APIKIT:BAD_REQUEST` | 400 | `solicitud-invalida` | el de APIkit (`error.description`) |
-| `APIKIT:NOT_FOUND` (ruta que no existe) | 404 | `no-encontrado` | texto fijo |
+| `APIKIT:NOT_FOUND` (ruta que no existe) y `MDX:NO_ENCONTRADO` (la ruta existe pero el dato no; lo lanza el flujo con Raise Error) | 404 | `no-encontrado` | texto fijo; el log dice cuál de los dos tipos fue |
 | `APIKIT:METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | 400 | `solicitud-invalida` | texto fijo |
 | `APIKIT:NOT_IMPLEMENTED` | 500 | `error-interno` | texto fijo |
 | `MDX:CONFLICTO` (lo lanza el flujo con Raise Error) | 409 | `conflicto` | la descripción del Raise Error; agrega `objeto_actual` solo si existe `vars.objetoActual` |
@@ -90,6 +90,7 @@ El 401 no está en la plantilla: en local, si faltan `client_id` o `client_secre
 4. Los flujos de las rutas no llevan manejador propio: así su error sube a `main`. Si uno lo lleva, ese decide primero.
 5. En `global-config.xml`, antes de `configuration-properties`, agregar `<global-property name="env" value="dev" />`. Es solo para que el editor (DataSense) resuelva `${env}`; al correr manda el `-Denv` de los VM arguments.
 6. La rama del 409 viene **comentada** en la plantilla (antes de `ANY`). Se descomenta solo en las APIs que tienen endpoints con 409: si queda activa sin que ningún Raise Error lance `MDX:CONFLICTO`, la app no compila (`Could not find error 'MDX:CONFLICTO'`, comprobado el 2026-12-02; decisión de ella: opción A). Para usarla, el flujo de la ruta: (a) si el objeto pudo cambiar antes (regla 4b), lo guarda en `vars.objetoActual`; (b) lanza un **Raise Error** con Type `MDX:CONFLICTO` y una Description para una persona. Si la regla es otra (por ejemplo, tienda sin productos), solo el paso (b).
+7. La rama 404 atiende también `MDX:NO_ENCONTRADO` (2026-12-03). Pasa lo mismo que con el 409: si ningún Raise Error de la API lanza ese tipo, la app no compila. Si la API no tiene un GET por id que pueda no encontrar el dato, dejar la rama solo con `APIKIT:NOT_FOUND`. Ejemplo en `clientes-sapi`: Choice `#[isEmpty(vars.cliente)]` → Raise Error `MDX:NO_ENCONTRADO`.
 **Cómo se prueba** (con `client_id` y `client_secret` cualquiera):
 
 - Ruta que no existe → 404 con el cuerpo `Error`.

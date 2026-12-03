@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="global-handle-error-test-suite.xml" />
+
+	<!-- MDX-006, criterio 7: el manejador global (common/global-handle-error.xml) se prueba
+		de punta a punta: la prueba llama por HTTP a la API, como lo haría un cliente, para que
+		la llamada pase por el Listener, el APIkit Router y el manejador de main.
+		MUnit no arranca los Listener por defecto: cada prueba enciende clientes-sapi-main
+		con enable-flow-sources. -->
+	<http:request-config name="Llamar-a-clientes-sapi-errores">
+		<http:request-connection host="localhost" port="${api.port}" />
+	</http:request-config>
+
+	<!-- 404 por ruta que no existe (APIKIT:NOT_FOUND), con X-Correlation-ID -->
+	<munit:test name="ruta-inexistente-responde-404-con-la-correlacion-recibida"
+		description="GET /cliente/cli-12 (ruta mal escrita) responde 404 no-encontrado y devuelve la correlación que llegó">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="clientes-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:execution>
+			<http:request doc:name="GET /api/v1/cliente/cli-12" method="GET" config-ref="Llamar-a-clientes-sapi-errores"
+				path="/api/v1/cliente/cli-12" sendCorrelationId="NEVER">
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-404" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 404" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(404)]" message="La ruta inexistente no responde 404" />
+			<!-- Valor esperado: tabla de la plantilla de errores (README, «Plantilla de errores») -->
+			<munit-tools:assert-that doc:name="Cuerpo Error" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					codigo: "no-encontrado",
+					mensaje: "El recurso pedido no existe.",
+					correlacion: "prueba-404"
+				})]'
+				message="El cuerpo del 404 no es el esperado" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- 404 sin X-Correlation-ID: Mule genera uno y sale en el cuerpo -->
+	<munit:test name="sin-correlacion-mule-genera-una-y-sale-en-el-error"
+		description="Sin X-Correlation-ID, el cuerpo del error trae una correlación generada por Mule">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="clientes-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:execution>
+			<!-- sendCorrelationId="NEVER": que la propia prueba no mande su correlación -->
+			<http:request doc:name="GET /api/v1/cliente/cli-12 sin correlación" method="GET" config-ref="Llamar-a-clientes-sapi-errores"
+				path="/api/v1/cliente/cli-12" sendCorrelationId="NEVER">
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 404" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(404)]" message="La ruta inexistente no responde 404" />
+			<munit-tools:assert-that doc:name="Hay correlación" expression="#[sizeOf(payload.correlacion default '')]"
+				is="#[MunitTools::greaterThan(0)]" message="El error no trae correlación cuando la llamada no la manda" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- 500 con la base de datos caída: el Select lanza DB:CONNECTIVITY, sube a main y cae en ANY -->
+	<munit:test name="base-de-datos-caida-responde-500-sin-datos-internos"
+		description="Si la base de datos no responde, la API da 500 error-interno con mensaje fijo y la correlación">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="clientes-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Select-cliente falla por conexión" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-cliente" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="DB:CONNECTIVITY" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="GET /api/v1/clientes/cli-12" method="GET" config-ref="Llamar-a-clientes-sapi-errores"
+				path="/api/v1/clientes/cli-12" sendCorrelationId="NEVER">
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-500" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 500" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(500)]" message="La base de datos caída no responde 500" />
+			<!-- Igualdad exacta: si el mensaje trajera datos internos (host, puerto, SQL), no pasaría -->
+			<munit-tools:assert-that doc:name="Cuerpo Error" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					codigo: "error-interno",
+					mensaje: "Ocurrió un error interno. Intenta de nuevo más tarde.",
+					correlacion: "prueba-500"
+				})]'
+				message="El cuerpo del 500 no es el esperado" />
+		</munit:validation>
+	</munit:test>
+
+</mule>

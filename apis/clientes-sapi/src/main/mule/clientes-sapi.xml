@@ -52,6 +52,11 @@ output application/json
 			<db:sql><![CDATA[SELECT id_cliente, nombre, telefono, correo FROM clientes WHERE id_cliente = :id_cliente]]></db:sql>
 			<db:input-parameters ><![CDATA[#[{id_cliente: vars.id_cliente}]]]></db:input-parameters>
 		</db:select>
+		<choice doc:name="is_empty_vars.cliente" doc:id="74e473bf-c326-455a-86dc-a677a02ef5f5" >
+			<when expression="#[isEmpty(vars.cliente)]">
+				<raise-error doc:name="Raise error" doc:id="5a465f03-adb8-45b3-9252-526d64ef37d9" type="MDX:NO_ENCONTRADO" description="El cliente pedido no existe."/>
+			</when>
+		</choice>
 		<db:select doc:name="Select-direcciones" doc:id="55b052f7-8d45-4def-8a3f-18aebcd9c969" config-ref="Database_Config" target="direcciones">
 			<db:sql><![CDATA[SELECT id_direccion, texto FROM direcciones WHERE id_cliente = :id_cliente]]></db:sql>
 			<db:input-parameters><![CDATA[#[{id_cliente: vars.id_cliente}]]]></db:input-parameters>
