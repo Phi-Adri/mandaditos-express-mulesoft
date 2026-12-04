@@ -9,7 +9,7 @@
 Construir en Anypoint Studio las 15 APIs de Mandaditos Express a partir de los RAML ya aprobados, para practicar los patrones de integración con código real. Se sabe que funcionó cuando el pedido 101 corre de punta a punta (pago, aviso a las tiendas, respuesta, entrega y cierre) con pruebas MUnit en verde.
 
 ## Hitos
-- [ ] (por definir al armar el backlog)
+- [ ] Las 6 System APIs construidas y con MUnit en verde en local — sin fecha (ella, 2026-12-04: se revisa en cada cierre según el ritmo; pronóstico con 25 puntos por sprint: ~4,5 sprints, febrero de 2027)
 
 ## Definición de hecho
 - [ ] Las pruebas MUnit de la historia están en verde

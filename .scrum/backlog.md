@@ -4,7 +4,7 @@
 - Tipo: tarea
 - Estado: lista
 - Puntos: 2
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
 - Cerrada: —
@@ -16,11 +16,36 @@
   - [ ] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.
 - Notas: Puerto 8082. RAML: `../contratos/raml/system/tiendas-sapi/`. Depende de MDX-001, MDX-005 y MDX-006 (reutiliza la plantilla de errores). Criterios comunes a las 5 tareas de crear proyecto (aprobados el 2026-11-18). Estimada contra MDX-008 (más chica: reutiliza MDX-006).
 
+### MDX-011 · tiendas-sapi: GET /tiendas/{id_tienda}
+- Tipo: historia
+- Estado: lista
+- Puntos: 2
+- Sprint: 2
+- Épica: System APIs
+- Creada: 2026-11-18
+- Cerrada: —
+- Historia: Como Process API quiero leer una tienda para conocer su estado, horario y cadena.
+- Criterios de aceptación:
+  - [ ] `GET /tiendas/A` responde 200 con la tienda, en la forma del ejemplo.
+  - [ ] `GET /tiendas/no-existe` responde 404 con `codigo: no-encontrado`, un `mensaje` sin datos internos y la `correlacion`.
+  - [ ] Hay pruebas MUnit en verde para el 200 y el 404, con la base de datos simulada.
+- Notas: Estimada contra MDX-008 (más chica: reutiliza la lectura de MDX-010). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Contrato (copia de `tiendas-sapi.raml`):
+
+  | | |
+  |---|---|
+  | Ruta | `GET /tiendas/{id_tienda}` en `http://localhost:8082/api/v1` |
+  | Parámetro de ruta | `id_tienda` (texto, ej. `A`) |
+  | 200 | **Tienda** |
+  | Encabezados | `client_id` y `client_secret` (obligatorios), `X-Correlation-ID` (opcional) |
+  | Errores | 400, 401, 404 y 500 con el cuerpo `Error` (`codigo`, `mensaje`, `correlacion`) |
+
+  Ejemplo 200: ver `../contratos/raml/comun/ejemplos/tienda.raml`.
+
 ### MDX-010 · tiendas-sapi: GET /tiendas
 - Tipo: historia
 - Estado: lista
 - Puntos: 3
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
 - Cerrada: —
@@ -44,36 +69,11 @@
 
   Ejemplo 200: ver `../contratos/raml/comun/ejemplos/tiendas-lista.raml`.
 
-### MDX-011 · tiendas-sapi: GET /tiendas/{id_tienda}
-- Tipo: historia
-- Estado: lista
-- Puntos: 2
-- Sprint: —
-- Épica: System APIs
-- Creada: 2026-11-18
-- Cerrada: —
-- Historia: Como Process API quiero leer una tienda para conocer su estado, horario y cadena.
-- Criterios de aceptación:
-  - [ ] `GET /tiendas/A` responde 200 con la tienda, en la forma del ejemplo.
-  - [ ] `GET /tiendas/no-existe` responde 404 con `codigo: no-encontrado`, un `mensaje` sin datos internos y la `correlacion`.
-  - [ ] Hay pruebas MUnit en verde para el 200 y el 404, con la base de datos simulada.
-- Notas: Estimada contra MDX-008 (más chica: reutiliza la lectura de MDX-010). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Contrato (copia de `tiendas-sapi.raml`):
-
-  | | |
-  |---|---|
-  | Ruta | `GET /tiendas/{id_tienda}` en `http://localhost:8082/api/v1` |
-  | Parámetro de ruta | `id_tienda` (texto, ej. `A`) |
-  | 200 | **Tienda** |
-  | Encabezados | `client_id` y `client_secret` (obligatorios), `X-Correlation-ID` (opcional) |
-  | Errores | 400, 401, 404 y 500 con el cuerpo `Error` (`codigo`, `mensaje`, `correlacion`) |
-
-  Ejemplo 200: ver `../contratos/raml/comun/ejemplos/tienda.raml`.
-
 ### MDX-012 · tiendas-sapi: POST /tiendas
 - Tipo: historia
 - Estado: lista
 - Puntos: 3
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
 - Cerrada: —
@@ -101,7 +101,7 @@
 - Tipo: historia
 - Estado: lista
 - Puntos: 3
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
 - Cerrada: —
@@ -131,7 +131,7 @@
 - Tipo: historia
 - Estado: lista
 - Puntos: 2
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
 - Cerrada: —
@@ -156,7 +156,7 @@
 - Tipo: historia
 - Estado: lista
 - Puntos: 2
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
 - Cerrada: —
@@ -182,7 +182,7 @@
 - Tipo: historia
 - Estado: lista
 - Puntos: 2
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
 - Cerrada: —
@@ -210,7 +210,7 @@
 - Tipo: tarea
 - Estado: lista
 - Puntos: 3
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
 - Cerrada: —
@@ -226,7 +226,7 @@
 - Tipo: historia
 - Estado: lista
 - Puntos: 3
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
 - Cerrada: —
