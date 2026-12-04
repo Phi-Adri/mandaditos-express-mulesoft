@@ -2,7 +2,7 @@
 - Clave: MDX
 - Inicio: 2026-11-18
 - Duración del sprint: 10
-- Capacidad por sprint: **8 bloques de 30 min por día** (meta de ella: al menos 4 horas por día; medio tiempo = 4 bloques), **lunes a viernes** (confirmado por ella el 2026-11-20). Sprint 1 (23-nov al 4-dic): 9 días completos + el 27-nov a medio tiempo = **76 bloques (38 horas)**. Es un presupuesto de tiempo solo para el sprint 1: sin velocidad todavía, los puntos que caben se ven al cerrarlo. Referencia: el 2026-11-20 tuvo 2 h 40 min activas.
+- Capacidad por sprint: **6 bloques de 30 min por día, en una sola ventana (mañana o tarde)**, para dejar espacio a otros estudios (inglés); medio tiempo = 3 bloques; **lunes a viernes**; el almuerzo de 12:00 a 14:30 no está disponible (ella, 2026-12-04, medido en el sprint 1: ~2 h 25 min por día, 66 % de la meta anterior de 8 bloques). Antes: 8 bloques por día (sprint 1).
 - Fecha objetivo: sin fecha
 
 ## Visión
@@ -24,6 +24,6 @@ Construir en Anypoint Studio las 15 APIs de Mandaditos Express a partir de los R
 - **Retroalimentación del tiempo al cierre de cada sprint** (pedido de ella, 2026-11-20: quiere aprender a trabajar sola desde casa): en la retro, antes de las acciones, revisar los datos de `bloques.md` del sprint: horas y bloques por día frente a la meta de 8, bloques completos y cortados, mejores franjas horarias, días sin bloques, y bloques frente a puntos hechos. Usar el cronómetro (`bloque.ps1`) cada día para que haya datos. En el sprint 1 se usa **a mano** (ella, 2026-11-20): consultar la web para la tarea cuenta como trabajo; si algo la saca de la tarea más de unos minutos, toca «Me interrumpieron». Si olvida cortar, lo dice en la daily y se corrige en `bloques.md`. En la retro del sprint 1 se decide si hace falta un aviso por inactividad.
 - Día de daily: todos los días hábiles
 - Cada historia de endpoint lleva copiado su contrato (ruta, parámetros, cuerpo, respuesta y códigos, sacados del RAML): la historia se entiende sin abrir `contratos/`.
-- Calendario hasta enero (2026-11-19): sprint 1 del 23-nov al 4-dic, sprint 2 del 7-dic al 21-dic (festivo 8-dic), sprint 3 del 22-dic al 6-ene (festivos 25-dic y 1-ene). Medio tiempo el 27-nov, el 24-dic y el 31-dic.
+- Calendario hasta enero (2026-11-19): sprint 1 del 23-nov al 4-dic, sprint 2 del 7-dic al 21-dic (festivo 8-dic), sprint 3 del 22-dic al 6-ene (festivos 25-dic y 1-ene). Medio tiempo el 27-nov, el 24-dic y el 31-dic. Cita en la mañana el 16-dic (miércoles): ese día se trabaja en la tarde (ella, 2026-12-04).
 - Los RAML de `contratos/raml/` mandan sobre lo publicado en Design Center y Exchange: todo cambio se hace primero en la carpeta, se valida y después se sube (2026-11-18).
 - Todo Listener de API usa `/api/v1/*`, igual que el `baseUri` de su RAML (`http://localhost:{puerto}/api/{version}`). El scaffolding de APIkit genera `/api/*` y no lee el `baseUri`: hay que cambiarlo a mano en cada API, System, Process y Experience (ella, 2026-11-30).

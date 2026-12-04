@@ -1,5 +1,5 @@
 # Sprint 1
-- Estado: activo
+- Estado: cerrado
 - Inicio: 2026-11-24
 - Fin: 2026-12-04
 - Objetivo: Dejar el terreno listo (base de datos, broker con sus canales, contratos en Exchange) y la primera System API, `clientes-sapi`, respondiendo con su prueba MUnit en verde.
@@ -51,3 +51,16 @@ Capacidad: 68 bloques (8 días completos + el 27-nov a medio tiempo; sin días n
 |---|---|---|---|---|---|
 
 ## Cierre
+### Revisión
+- Completado: 25 de 25 puntos
+- Objetivo cumplido: sí
+- Evidencia: commits 172dbf1 (MDX-001, 002), ce65d63 (003), 8008573 (004), 7bd9296 y 3e3e953 (005), 9defe51, 4fbf445, 441b558 y 7564694 (006), 65dc134, 955026a y ac8c150 (008, MUnit 6/6), 5f1702b (049: clientes-sapi en CloudHub 2.0, 401 sin credenciales y 200 con la app `postman-pruebas`). Lo del 3-dic quedó en los commits; no hubo daily ese día.
+- Vuelve al backlog: nada
+
+### Retrospectiva
+- Tiempo (de bloques.md, 24-nov al 3-dic): 1.100 min (~18 h 20 min) en 43 bloques, 29 completos y 14 cortados. Equivale a 37 bloques de 56 posibles (66 %; 27-nov y 1-dic a medio tiempo, el 1-dic por cita médica). Promedio ~2 h 25 min por día completo, entre 1,4 h y 4,1 h. Franjas: mañana 71 % completos (poco usada), tarde 14:30–18 73 % (la más constante), 12:00–14:30 almuerzo fijo. ~45 min por punto. Datos con estimaciones a mano; la tarde del 25-nov no quedó registrada.
+- Qué funcionó: los bloques de 30 min; ver cuánto tiempo real le dedica al proyecto (2,5 a 3 h por día) le mostró que necesita concentrarse más o dedicar más tiempo. Repasar con preguntas lo estudiado.
+- Qué no funcionó: el cronómetro no se veía y no lo arrancaba; distracciones dentro del bloque (Mercado Libre, podcast de fondo); las pausas se usan para oficios y le duelen las manos y la muñeca. Ausencias: cita médica (1-dic, medio día), sin luz (2-dic en la mañana), desayuno en familia (26-nov); 24-nov en la mañana y 30-nov al mediodía sin razón recordada.
+- Acciones:
+  - [ ] Bloque limpio: cronómetro minimizado a la vista y arrancado antes del primer mensaje (Claude lo recuerda); en el bloque solo la ventana de trabajo, sin podcast ni compras; lo que quiera mirar lo anota y lo ve en la pausa. Dueña: ella.
+  - [ ] Pausa activa: los primeros 5 min de cada pausa, estirar manos, muñecas y espalda; luego la pausa es libre. Si el dolor sigue una o dos semanas, ir al médico. Dueña: ella (Claude pregunta en la daily).
