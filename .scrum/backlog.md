@@ -2,12 +2,12 @@
 
 ### MDX-009 · tiendas-sapi: crear el proyecto desde Exchange y su base de datos
 - Tipo: tarea
-- Estado: lista
+- Estado: hecha
 - Puntos: 2
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-07 (commit 63da3e1)
 - Historia: Como desarrolladora quiero el proyecto de `tiendas-sapi` generado desde su RAML de Exchange y conectado a su base de datos para empezar a construir sus endpoints.
 - Criterios de aceptación:
   - [x] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde. (2026-12-07: `GET /api/v1/tiendas/{id}` en 8082 → 200 con el ejemplo del RAML.)
@@ -18,7 +18,7 @@
 
 ### MDX-011 · tiendas-sapi: GET /tiendas/{id_tienda}
 - Tipo: historia
-- Estado: lista
+- Estado: en curso
 - Puntos: 2
 - Sprint: 2
 - Épica: System APIs
@@ -26,9 +26,9 @@
 - Cerrada: —
 - Historia: Como Process API quiero leer una tienda para conocer su estado, horario y cadena.
 - Criterios de aceptación:
-  - [ ] `GET /tiendas/A` responde 200 con la tienda, en la forma del ejemplo.
-  - [ ] `GET /tiendas/no-existe` responde 404 con `codigo: no-encontrado`, un `mensaje` sin datos internos y la `correlacion`.
-  - [ ] Hay pruebas MUnit en verde para el 200 y el 404, con la base de datos simulada.
+  - [x] `GET /tiendas/tie-1` (barrio) y `GET /tiendas/tie-2` (sucursal de `cad-1`) responden 200 con la tienda, en la forma del ejemplo: `direccion` solo con `texto`, `horario` como lista y, en barrio, sin `id_cadena` ni `id_en_cadena`. (Ids por la regla 13, decisión de ella del 2026-12-07; el ejemplo del contrato usa `A` y `B`.) (2026-12-07: probado en Postman contra la base real: `tie-1` sin cadena y `tie-2` con `cad-1`/`SUC-014` y `estado: cerrada` por el `DEFAULT`.)
+  - [x] `GET /tiendas/no-existe` responde 404 con `codigo: no-encontrado`, un `mensaje` sin datos internos y la `correlacion`. (2026-12-07: prueba MUnit `tie-999` por HTTP.)
+  - [x] Hay pruebas MUnit en verde para el 200 y el 404, con la base de datos simulada. (2026-12-07: 3/3 en verde: barrio `tie-1`, sucursal `tie-2`, inexistente `tie-999` por HTTP.)
 - Notas: Estimada contra MDX-008 (más chica: reutiliza la lectura de MDX-010). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Contrato (copia de `tiendas-sapi.raml`):
 
   | | |

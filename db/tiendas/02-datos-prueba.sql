@@ -1,13 +1,17 @@
--- MDX-008, criterio 4: el cliente de prueba cli-12, igual al ejemplo del contrato (clientes-sapi.raml).
--- Se puede correr varias veces: si la fila ya existe, no hace nada (ON CONFLICT DO NOTHING).
--- Correr después de 01-tablas.sql:
---   cmd /c "docker exec -i mandaditos-db-postgres psql -U clientes_sapi -d clientes < db\clientes\02-datos-prueba.sql"
---   (con cmd y <, el archivo llega tal cual en UTF-8; con Get-Content | de PowerShell 5.1 las tildes llegan como ?)
+--MDX-011, tiendas_sapi, base tiendas.
+--cmd /c "docker exec -i mandaditos-db-postgres psql -U tiendas_sapi -d tiendas < db\tiendas\02-datos-prueba.sql"
+INSERT INTO cadenas (id_cadena, nombre, contacto_nombre, contacto_telefono, flujo_traductor)
+VALUES ('cad-1', 'Farmacias Salud', 'Soporte Farmacias Salud', '6015551234', 'traducir-farmacias-salud')
+ON CONFLICT (id_cadena) DO NOTHING;
 
-INSERT INTO clientes (id_cliente, nombre, telefono, correo)
-VALUES ('cli-12', 'Laura Gómez', '3001234567', 'laura@correo.com')
-ON CONFLICT (id_cliente) DO NOTHING;
+INSERT INTO tiendas (id_tienda, nombre, direccion, horario, estado)
+VALUES ('tie-1', 'Panadería La Esquina', 'Calle 10 # 5-20',
+        '[{"dia": "lunes", "apertura": "06:00", "cierre": "20:00"}, {"dia": "sabado", "apertura": "07:00", "cierre": "14:00"}]',
+        'abierta')
+ON CONFLICT (id_tienda) DO NOTHING;
 
-INSERT INTO direcciones (id_direccion, id_cliente, texto)
-VALUES ('dir-1', 'cli-12', 'Cra 7 # 45-10')
-ON CONFLICT (id_direccion) DO NOTHING;
+INSERT INTO tiendas (id_tienda, nombre, direccion, horario, id_cadena, id_en_cadena)
+VALUES ('tie-2', 'Farmacias Salud Centro', 'Av. Principal # 20-15',
+        '[{"dia": "lunes", "apertura": "08:00", "cierre": "22:00"}]',
+        'cad-1', 'SUC-014')
+ON CONFLICT (id_tienda) DO NOTHING;

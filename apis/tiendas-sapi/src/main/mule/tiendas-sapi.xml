@@ -180,56 +180,31 @@ output application/json
         </ee:transform>
     </flow>
     <flow name="get:\tiendas\(id_tienda):tiendas-sapi-config">
-        <!-- [STUDIO:"Transform Message"]<ee:transform doc:name="Transform Message">
-            <ee:message>
-                <ee:set-payload><![CDATA[%dw 2.0
-output application/json
-&#45;&#45;-
-{
-  id_tienda: "A",
-  nombre: "Panadería La Esquina",
-  direccion: {
-    id_direccion: "dir-t-A",
-    texto: "Calle 10 # 5-20"
-  },
-  horario: [
-    {
-      dia: "lunes",
-      apertura: "06:00",
-      cierre: "20:00"
-    }, 
-    {
-      dia: "sabado",
-      apertura: "07:00",
-      cierre: "14:00"
-    }
-  &#93;,
-  estado: "abierta"
-} as Object {encoding: "UTF-8", mediaType: "application/json"}&#93;&#93;></ee:set-payload>
-            </ee:message>
-        </ee:transform> [STUDIO] -->
 		<logger level="INFO" doc:name="inicio" doc:id="0c9bcf4a-54ba-4bcf-bbb8-69f7cb7f7399" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas/" ++ attributes.uriParams.id_tienda ++ " | inicio | correlacion: " ++ correlationId]' />
-		<db:select doc:name="Select-tienda" doc:id="fd93f036-055d-465e-8b59-914d787d3d8e" config-ref="Database_Config" target="tienda" >
-			<db:sql ><![CDATA[SELECT * FROM tiendas WHERE id_tienda = :id_tienda]]></db:sql>
-			<db:input-parameters ><![CDATA[#[{id_tienda: vars.id_tienda}]]]></db:input-parameters>
-		</db:select>
 		<ee:transform doc:name="vars.id_tienda">
             <ee:variables>
                 <ee:set-variable variableName="id_tienda">attributes.uriParams.'id_tienda'</ee:set-variable>
             </ee:variables>
         </ee:transform>
-		<choice doc:name="is_empty_vars.cliente" doc:id="4e83fc14-a122-40e9-a6f9-297f87e773d7" >
+		<db:select doc:name="Select-tienda" doc:id="fd93f036-055d-465e-8b59-914d787d3d8e" config-ref="Database_Config" target="tienda" >
+			<db:sql ><![CDATA[SELECT id_tienda, nombre, estado,direccion, horario::text, id_cadena, id_en_cadena FROM tiendas WHERE id_tienda = :id_tienda]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{id_tienda: vars.id_tienda}]]]></db:input-parameters>
+		</db:select>
+		<choice doc:name="is_empty_vars.tienda" doc:id="4e83fc14-a122-40e9-a6f9-297f87e773d7" >
 			<when expression="#[isEmpty(vars.tienda)]" >
 				<raise-error doc:name="Raise error" doc:id="98e4d4c3-ff1a-474c-97a3-24ea37c0316f" type="MDX:NO_ENCONTRADO" description="La tienda pedida no existe." />
 			</when>
 		</choice>
-		<ee:transform doc:name="build_obj_client" doc:id="8966c4c6-1522-4bcc-b691-991a828e703b" >
+		<ee:transform doc:name="build_obj_tienda" doc:id="8966c4c6-1522-4bcc-b691-991a828e703b" >
 			<ee:message >
 				<ee:set-payload ><![CDATA[%dw 2.0
-output application/json
-var cliente = vars.tienda[0]
+output application/json skipNullOn="everywhere"
+var tienda = vars.tienda[0]
 ---
-cliente]]></ee:set-payload>
+tienda update {
+	case .direccion -> {"texto": $}
+	case .horario -> read($, "application/json")
+}]]></ee:set-payload>
 			</ee:message>
 		</ee:transform>
 		<logger level="INFO" doc:name="fin" doc:id="55d1c1ee-1055-456d-8a1e-84bf23e192ac" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas/" ++ vars.id_tienda ++ " | fin 200 | size: " ++ (sizeOf(payload) as String) ++ " | correlacion: " ++ correlationId]' />
