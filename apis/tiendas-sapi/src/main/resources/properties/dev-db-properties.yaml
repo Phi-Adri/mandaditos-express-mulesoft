@@ -1,0 +1,12 @@
+http:
+  port: "8082"
+  host: "0.0.0.0"
+  
+db:
+  host: "localhost"
+  port: "5432"
+  database: "tiendas"
+  user: "tiendas_sapi"
+  
+instance:
+  apiId: ""

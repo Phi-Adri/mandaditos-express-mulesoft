@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd 
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+    
+    <flow name="tiendas-sapi-main">
+        <http:listener config-ref="tiendas-sapi-httpListenerConfig" path="/api/v1/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="tiendas-sapi-config" />
+		<error-handler ref="global-handle-error" />
+    </flow>
+    <flow name="tiendas-sapi-console">
+        <http:listener config-ref="tiendas-sapi-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="tiendas-sapi-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="patch:\cadenas\(id_cadena):application\json:tiendas-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id_cadena">attributes.uriParams.'id_cadena'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_cadena: "farmacias-salud",
+  nombre: "Farmacias Salud",
+  contacto_tecnico: {
+    nombre: "Mesa de ayuda Farmacias Salud",
+    telefono: "6015550199"
+  },
+  flujo_traductor: "traducir-farmacias-salud"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="patch:\tiendas\(id_tienda):application\json:tiendas-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id_tienda">attributes.uriParams.'id_tienda'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_tienda: "A",
+  nombre: "Panadería La Esquina",
+  direccion: {
+    id_direccion: "dir-t-A",
+    texto: "Calle 10 # 5-20"
+  },
+  horario: [
+    {
+      dia: "lunes",
+      apertura: "06:00",
+      cierre: "20:00"
+    }
+  ],
+  estado: "pausada"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\tiendas:tiendas-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+[
+  {
+    id_tienda: "A",
+    nombre: "Panadería La Esquina",
+    direccion: {
+      id_direccion: "dir-t-A",
+      texto: "Calle 10 # 5-20"
+    },
+    horario: [
+      {
+        dia: "lunes",
+        apertura: "06:00",
+        cierre: "20:00"
+      }
+    ],
+    estado: "abierta"
+  }, 
+  {
+    id_tienda: "B",
+    nombre: "Farmacias Salud Centro",
+    direccion: {
+      id_direccion: "dir-t-B",
+      texto: "Av. Principal # 20-15"
+    },
+    horario: [
+      {
+        dia: "lunes",
+        apertura: "08:00",
+        cierre: "22:00"
+      }
+    ],
+    estado: "abierta",
+    id_cadena: "farmacias-salud",
+    id_en_cadena: "SUC-014"
+  }, 
+  {
+    id_tienda: "C",
+    nombre: "Tienda Don Pepe",
+    direccion: {
+      id_direccion: "dir-t-C",
+      texto: "Carrera 15 # 8-30"
+    },
+    horario: [
+      {
+        dia: "lunes",
+        apertura: "07:00",
+        cierre: "21:00"
+      }
+    ],
+    estado: "abierta"
+  }
+] as Array {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\cadenas\(id_cadena):tiendas-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id_cadena">attributes.uriParams.'id_cadena'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_cadena: "farmacias-salud",
+  nombre: "Farmacias Salud",
+  contacto_tecnico: {
+    nombre: "Mesa de ayuda Farmacias Salud",
+    telefono: "6015550100"
+  },
+  flujo_traductor: "traducir-farmacias-salud"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\tiendas\(id_tienda):tiendas-sapi-config">
+        <!-- [STUDIO:"Transform Message"]<ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+&#45;&#45;-
+{
+  id_tienda: "A",
+  nombre: "Panadería La Esquina",
+  direccion: {
+    id_direccion: "dir-t-A",
+    texto: "Calle 10 # 5-20"
+  },
+  horario: [
+    {
+      dia: "lunes",
+      apertura: "06:00",
+      cierre: "20:00"
+    }, 
+    {
+      dia: "sabado",
+      apertura: "07:00",
+      cierre: "14:00"
+    }
+  &#93;,
+  estado: "abierta"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}&#93;&#93;></ee:set-payload>
+            </ee:message>
+        </ee:transform> [STUDIO] -->
+		<logger level="INFO" doc:name="inicio" doc:id="0c9bcf4a-54ba-4bcf-bbb8-69f7cb7f7399" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas/" ++ attributes.uriParams.id_tienda ++ " | inicio | correlacion: " ++ correlationId]' />
+		<db:select doc:name="Select-tienda" doc:id="fd93f036-055d-465e-8b59-914d787d3d8e" config-ref="Database_Config" target="tienda" >
+			<db:sql ><![CDATA[SELECT * FROM tiendas WHERE id_tienda = :id_tienda]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{id_tienda: vars.id_tienda}]]]></db:input-parameters>
+		</db:select>
+		<ee:transform doc:name="vars.id_tienda">
+            <ee:variables>
+                <ee:set-variable variableName="id_tienda">attributes.uriParams.'id_tienda'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+		<choice doc:name="is_empty_vars.cliente" doc:id="4e83fc14-a122-40e9-a6f9-297f87e773d7" >
+			<when expression="#[isEmpty(vars.tienda)]" >
+				<raise-error doc:name="Raise error" doc:id="98e4d4c3-ff1a-474c-97a3-24ea37c0316f" type="MDX:NO_ENCONTRADO" description="La tienda pedida no existe." />
+			</when>
+		</choice>
+		<ee:transform doc:name="build_obj_client" doc:id="8966c4c6-1522-4bcc-b691-991a828e703b" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+var cliente = vars.tienda[0]
+---
+cliente]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="fin" doc:id="55d1c1ee-1055-456d-8a1e-84bf23e192ac" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas/" ++ vars.id_tienda ++ " | fin 200 | size: " ++ (sizeOf(payload) as String) ++ " | correlacion: " ++ correlationId]' />
+    </flow>
+    <flow name="post:\cadenas:application\json:tiendas-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_cadena: "farmacias-salud",
+  nombre: "Farmacias Salud",
+  contacto_tecnico: {
+    nombre: "Mesa de ayuda Farmacias Salud",
+    telefono: "6015550100"
+  },
+  flujo_traductor: "traducir-farmacias-salud"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="post:\tiendas:application\json:tiendas-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_tienda: "A",
+  nombre: "Panadería La Esquina",
+  direccion: {
+    id_direccion: "dir-t-A",
+    texto: "Calle 10 # 5-20"
+  },
+  horario: [
+    {
+      dia: "lunes",
+      apertura: "06:00",
+      cierre: "20:00"
+    }
+  ],
+  estado: "cerrada"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+</mule>

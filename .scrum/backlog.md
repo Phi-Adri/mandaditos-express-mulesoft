@@ -10,10 +10,10 @@
 - Cerrada: —
 - Historia: Como desarrolladora quiero el proyecto de `tiendas-sapi` generado desde su RAML de Exchange y conectado a su base de datos para empezar a construir sus endpoints.
 - Criterios de aceptación:
-  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde.
-  - [ ] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`.
-  - [ ] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`.
-  - [ ] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.
+  - [x] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde. (2026-12-07: `GET /api/v1/tiendas/{id}` en 8082 → 200 con el ejemplo del RAML.)
+  - [x] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`. (2026-12-07: `db/tiendas/01-tablas.sql`, escrito por ella; tablas `cadenas` y `tiendas`; `estado` con `CHECK` y `DEFAULT` `cerrada`; `horario` en `jsonb`; dirección solo texto, sin id; contacto en dos columnas.)
+  - [x] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`. (2026-12-07: `GET /api/v1/tienda` → 404 `no-encontrado` con `correlacion: prueba-001`.)
+  - [x] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera. (2026-12-07: sin `client_secret` → 400 `solicitud-invalida`, «Required header 'client_secret' not specified», con correlación generada.)
 - Notas: Puerto 8082. RAML: `../contratos/raml/system/tiendas-sapi/`. Depende de MDX-001, MDX-005 y MDX-006 (reutiliza la plantilla de errores). Criterios comunes a las 5 tareas de crear proyecto (aprobados el 2026-11-18). Estimada contra MDX-008 (más chica: reutiliza MDX-006).
 
 ### MDX-011 · tiendas-sapi: GET /tiendas/{id_tienda}
