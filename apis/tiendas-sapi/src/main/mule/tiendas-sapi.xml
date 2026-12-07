@@ -96,65 +96,23 @@ output application/json
         </ee:transform>
     </flow>
     <flow name="get:\tiendas:tiendas-sapi-config">
-        <ee:transform doc:name="Transform Message">
-            <ee:message>
-                <ee:set-payload><![CDATA[%dw 2.0
-output application/json
----
-[
-  {
-    id_tienda: "A",
-    nombre: "Panadería La Esquina",
-    direccion: {
-      id_direccion: "dir-t-A",
-      texto: "Calle 10 # 5-20"
-    },
-    horario: [
-      {
-        dia: "lunes",
-        apertura: "06:00",
-        cierre: "20:00"
-      }
-    ],
-    estado: "abierta"
-  }, 
-  {
-    id_tienda: "B",
-    nombre: "Farmacias Salud Centro",
-    direccion: {
-      id_direccion: "dir-t-B",
-      texto: "Av. Principal # 20-15"
-    },
-    horario: [
-      {
-        dia: "lunes",
-        apertura: "08:00",
-        cierre: "22:00"
-      }
-    ],
-    estado: "abierta",
-    id_cadena: "farmacias-salud",
-    id_en_cadena: "SUC-014"
-  }, 
-  {
-    id_tienda: "C",
-    nombre: "Tienda Don Pepe",
-    direccion: {
-      id_direccion: "dir-t-C",
-      texto: "Carrera 15 # 8-30"
-    },
-    horario: [
-      {
-        dia: "lunes",
-        apertura: "07:00",
-        cierre: "21:00"
-      }
-    ],
-    estado: "abierta"
-  }
-] as Array {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
-            </ee:message>
-        </ee:transform>
+		<ee:transform doc:name="vars.ids_tienda" doc:id="7ae6d870-5a4b-4305-b932-d005926ab90a">
+			<ee:variables>
+				<ee:set-variable variableName="ids_tienda"><![CDATA[attributes.queryParams.'ids' ]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<logger level="INFO" doc:name="inicio" doc:id="27b8233a-05ca-4c38-bef8-cf302007bab7" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas?" ++ (vars.ids_tienda default "todas") ++ " | inicio | correlacion: " ++ correlationId]' />
+		<choice doc:name="Choice" doc:id="a848d129-6be5-4d5c-88fd-ae15a1d99745" >
+			<when expression="#[!isEmpty(vars.ids_tienda)]">
+				<flow-ref doc:name="select-tiendas-por-ids-sub-flow" doc:id="6614dd7c-115f-4fc5-ad61-5ebd07a1b124" name="select-tiendas-por-ids-sub-flow" target="tiendas"/>
+				<flow-ref doc:name="build-obj-tienda-sub-flow" doc:id="7ba1bc03-c4ce-4661-a982-4b07639e4547" name="build-obj-tienda-sub-flow"/>
+			</when>
+			<otherwise >
+				<flow-ref doc:name="select-all-tiendas-sub-flow" doc:id="010f6886-a25d-4384-8cd5-855d419b269d" name="select-all-tiendas-sub-flow" target="tiendas" />
+				<flow-ref doc:name="build-obj-tienda-sub-flow" doc:id="4052d65f-2758-47bc-9a1e-3f396792f54f" name="build-obj-tienda-sub-flow" />
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="fin" doc:id="a489626d-c0c0-472c-803f-4925be064731" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas?" ++ (vars.ids_tienda default "todas") ++ " | fin 200 | size: " ++ (sizeOf(payload) as String) ++ " | correlacion: " ++ correlationId]' />
     </flow>
     <flow name="get:\cadenas\(id_cadena):tiendas-sapi-config">
         <ee:transform doc:name="Transform Message">
@@ -181,33 +139,29 @@ output application/json
     </flow>
     <flow name="get:\tiendas\(id_tienda):tiendas-sapi-config">
 		<logger level="INFO" doc:name="inicio" doc:id="0c9bcf4a-54ba-4bcf-bbb8-69f7cb7f7399" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas/" ++ attributes.uriParams.id_tienda ++ " | inicio | correlacion: " ++ correlationId]' />
-		<ee:transform doc:name="vars.id_tienda">
+		<ee:transform doc:name="vars.ids_tienda">
             <ee:variables>
-                <ee:set-variable variableName="id_tienda">attributes.uriParams.'id_tienda'</ee:set-variable>
+				<ee:set-variable variableName="ids_tienda" ><![CDATA[attributes.uriParams.'id_tienda' ]]></ee:set-variable>
             </ee:variables>
         </ee:transform>
-		<db:select doc:name="Select-tienda" doc:id="fd93f036-055d-465e-8b59-914d787d3d8e" config-ref="Database_Config" target="tienda" >
-			<db:sql ><![CDATA[SELECT id_tienda, nombre, estado,direccion, horario::text, id_cadena, id_en_cadena FROM tiendas WHERE id_tienda = :id_tienda]]></db:sql>
-			<db:input-parameters ><![CDATA[#[{id_tienda: vars.id_tienda}]]]></db:input-parameters>
-		</db:select>
+		<flow-ref doc:name="db-tienda-by-id-sub-flow" doc:id="0f456494-7653-4a65-9d37-041162dd58bc" name="select-tiendas-por-ids-sub-flow" target="tienda"/>
 		<choice doc:name="is_empty_vars.tienda" doc:id="4e83fc14-a122-40e9-a6f9-297f87e773d7" >
 			<when expression="#[isEmpty(vars.tienda)]" >
 				<raise-error doc:name="Raise error" doc:id="98e4d4c3-ff1a-474c-97a3-24ea37c0316f" type="MDX:NO_ENCONTRADO" description="La tienda pedida no existe." />
 			</when>
 		</choice>
-		<ee:transform doc:name="build_obj_tienda" doc:id="8966c4c6-1522-4bcc-b691-991a828e703b" >
-			<ee:message >
-				<ee:set-payload ><![CDATA[%dw 2.0
+		<ee:transform doc:name="build_obj_tienda" doc:id="dd159ada-9b64-4da4-b8ec-67fc4629ad33">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
 output application/json skipNullOn="everywhere"
-var tienda = vars.tienda[0]
 ---
-tienda update {
+vars.tienda[0]  update {
 	case .direccion -> {"texto": $}
 	case .horario -> read($, "application/json")
-}]]></ee:set-payload>
+} ]]></ee:set-payload>
 			</ee:message>
 		</ee:transform>
-		<logger level="INFO" doc:name="fin" doc:id="55d1c1ee-1055-456d-8a1e-84bf23e192ac" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas/" ++ vars.id_tienda ++ " | fin 200 | size: " ++ (sizeOf(payload) as String) ++ " | correlacion: " ++ correlationId]' />
+		<logger level="INFO" doc:name="fin" doc:id="55d1c1ee-1055-456d-8a1e-84bf23e192ac" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas/" ++ (vars.ids_tienda as String) ++ " | fin 200 | size: " ++ (sizeOf(payload) as String) ++ " | correlacion: " ++ correlationId]' />
     </flow>
     <flow name="post:\cadenas:application\json:tiendas-sapi-config">
         <ee:transform doc:name="Transform Message">

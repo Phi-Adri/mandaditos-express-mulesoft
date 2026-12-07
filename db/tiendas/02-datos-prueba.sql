@@ -15,3 +15,9 @@ VALUES ('tie-2', 'Farmacias Salud Centro', 'Av. Principal # 20-15',
         '[{"dia": "lunes", "apertura": "08:00", "cierre": "22:00"}]',
         'cad-1', 'SUC-014')
 ON CONFLICT (id_tienda) DO NOTHING;
+
+INSERT INTO tiendas (id_tienda, nombre, direccion, horario, estado)
+VALUES ('tie-3', 'Tienda Don Pepe', 'Carrera 15 # 8-30',
+        '[{"dia": "lunes", "apertura": "06:00", "cierre": "20:00"}, {"dia": "sabado", "apertura": "07:00", "cierre": "14:00"}]',
+        'abierta')
+ON CONFLICT (id_tienda) DO NOTHING;

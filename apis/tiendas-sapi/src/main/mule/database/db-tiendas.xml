@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<sub-flow name="select-tiendas-por-ids-sub-flow" doc:id="209f0f90-7cd3-4dc3-8f0b-9c325c60e6c4" >
+		<db:select doc:name="Select-tiendas-por-ids" doc:id="74ee0207-4733-4f69-a3e0-51832948e2c9" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT id_tienda, nombre, estado, direccion, horario::text, id_cadena, id_en_cadena FROM tiendas WHERE id_tienda = ANY(string_to_array(:ids, ','))]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+    ids: vars.ids_tienda 
+}]]]></db:input-parameters>
+		</db:select>
+	</sub-flow>
+	<sub-flow name="select-all-tiendas-sub-flow" doc:id="cd2334d4-4932-4faa-894e-ceac0c239961" >
+		<db:select doc:name="Select-todas-las-tiendas" doc:id="fb2cf199-7fc9-458f-b61e-18fb72d195c8" config-ref="Database_Config" >
+			<db:sql ><![CDATA[SELECT id_tienda, nombre, estado, direccion, horario::text, id_cadena, id_en_cadena FROM tiendas ]]></db:sql>
+		</db:select>
+	</sub-flow>
+</mule>

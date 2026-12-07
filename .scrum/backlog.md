@@ -18,12 +18,12 @@
 
 ### MDX-011 · tiendas-sapi: GET /tiendas/{id_tienda}
 - Tipo: historia
-- Estado: en curso
+- Estado: hecha
 - Puntos: 2
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-07 (commit 8d14e62)
 - Historia: Como Process API quiero leer una tienda para conocer su estado, horario y cadena.
 - Criterios de aceptación:
   - [x] `GET /tiendas/tie-1` (barrio) y `GET /tiendas/tie-2` (sucursal de `cad-1`) responden 200 con la tienda, en la forma del ejemplo: `direccion` solo con `texto`, `horario` como lista y, en barrio, sin `id_cadena` ni `id_en_cadena`. (Ids por la regla 13, decisión de ella del 2026-12-07; el ejemplo del contrato usa `A` y `B`.) (2026-12-07: probado en Postman contra la base real: `tie-1` sin cadena y `tie-2` con `cad-1`/`SUC-014` y `estado: cerrada` por el `DEFAULT`.)
@@ -43,21 +43,21 @@
 
 ### MDX-010 · tiendas-sapi: GET /tiendas
 - Tipo: historia
-- Estado: lista
+- Estado: hecha
 - Puntos: 3
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-07
 - Historia: Como Process API quiero leer todas las tiendas o solo las de `ids` para mostrar la vitrina y revisar tiendas activas al pagar.
 - Criterios de aceptación:
-  - [ ] `GET /tiendas` responde 200 con todas las tiendas guardadas.
-  - [ ] `GET /tiendas?ids=A,C` responde 200 solo con A y C.
-  - [ ] `GET /tiendas?ids=A,Z` (Z no existe) responde 200 solo con A: no es 404.
-  - [ ] Sin tiendas guardadas responde 200 con `[]`.
-  - [ ] Cada tienda trae su `horario` completo y, si es sucursal, `id_cadena` e `id_en_cadena`.
-  - [ ] Hay pruebas MUnit en verde para todas, con `ids` y con un id que no existe, con la base de datos simulada.
-- Notas: Decisión de ella (2026-11-19): si falta una tienda pedida, `tiendas-sapi` no falla; `realizar-pedido-papi` la trata como no activa. Cómo se entera de que falta (ella, 2026-11-19, opción C): la respuesta no lo informa ni cambia el contrato; `realizar-pedido-papi` compara lo que pidió con lo que volvió (DataWeave: `ids_pedidos -- (payload map $.id_tienda)`). Anotarlo en su historia cuando se cree. `tiendas-sapi` no filtra por estado: la regla «solo tiendas activas» vive en Process (decisión 26). Estimada contra MDX-008 (igual: lectura de una lista con filtro). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Contrato (copia de `tiendas-sapi.raml`):
+  - [x] `GET /tiendas` responde 200 con todas las tiendas guardadas. (2026-12-07: Postman contra la base real con tie-1, tie-2 y tie-3.)
+  - [x] `GET /tiendas?ids=tie-1,tie-3` responde 200 solo con `tie-1` y `tie-3` (no trae `tie-2`). (2026-12-07: Postman.)
+  - [x] `GET /tiendas?ids=tie-1,tie-999` (`tie-999` no existe) responde 200 solo con `tie-1`: no es 404. (2026-12-07: Postman y MUnit por HTTP.)
+  - [x] Sin tiendas guardadas responde 200 con `[]`.
+  - [x] Cada tienda trae su `horario` completo y, si es sucursal, `id_cadena` e `id_en_cadena`.
+  - [x] Hay pruebas MUnit en verde para todas, con `ids` y con un id que no existe, con la base de datos simulada. (2026-12-07: 7/7 en verde con las de MDX-011; un solo Select `Select-tiendas-por-ids` compartido con GET /tiendas/{id_tienda}, idea de ella.)
+- Notas: Ids de prueba `tie-1`, `tie-2` y `tie-3` (regla 13, 2026-12-07; antes A, B, C y Z). Decisión de ella (2026-11-19): si falta una tienda pedida, `tiendas-sapi` no falla; `realizar-pedido-papi` la trata como no activa. Cómo se entera de que falta (ella, 2026-11-19, opción C): la respuesta no lo informa ni cambia el contrato; `realizar-pedido-papi` compara lo que pidió con lo que volvió (DataWeave: `ids_pedidos -- (payload map $.id_tienda)`). Anotarlo en su historia cuando se cree. `tiendas-sapi` no filtra por estado: la regla «solo tiendas activas» vive en Process (decisión 26). Estimada contra MDX-008 (igual: lectura de una lista con filtro). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Contrato (copia de `tiendas-sapi.raml`):
 
   | | |
   |---|---|

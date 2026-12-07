@@ -16,8 +16,12 @@
 		<http:request-connection host="localhost" port="${http.port}" />
 	</http:request-config>
 
-	<!-- MDX-011. La base de datos está simulada: el Select del flujo se reconoce por su doc:name
-		(Select-tienda) y tiene Target Variable "tienda", así que el simulacro devuelve la variable.
+	<!-- Un solo Select para buscar por id (GET /tiendas/{id_tienda}, MDX-011) y por varios ids
+		(GET /tiendas?ids=, MDX-010), decisión de ella del 2026-12-07: Select-tiendas-por-ids, dentro
+		de un sub-flow que lee vars.ids_tienda (texto: "tie-1" o "tie-1,tie-3"). Cada flujo lo llama
+		con un flow-ref que tiene target ("tienda" o "tiendas"), así que el simulacro devuelve el
+		PAYLOAD del Select (el flow-ref es el que lo guarda en la variable).
+		La base de datos está simulada.
 		Lo que devuelve el simulacro es una FILA de la tabla tiendas (db/tiendas/01-tablas.sql):
 		direccion es texto, horario llega como TEXTO con un JSON adentro y, en barrio,
 		id_cadena e id_en_cadena llegan en null.
@@ -30,13 +34,12 @@
 	<munit:test name="tienda-de-barrio-responde-200-sin-cadena"
 		description="tie-1 (barrio) devuelve la Tienda con direccion { texto }, el horario como lista y sin id_cadena ni id_en_cadena">
 		<munit:behavior>
-			<munit-tools:mock-when doc:name="Simula Select-tienda" processor="db:select">
+			<munit-tools:mock-when doc:name="Simula Select-tiendas-por-ids" processor="db:select">
 				<munit-tools:with-attributes>
-					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tienda" />
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
 				</munit-tools:with-attributes>
 				<munit-tools:then-return>
-					<munit-tools:variables>
-						<munit-tools:variable key="tienda" mediaType="application/java" value='#[[{
+					<munit-tools:payload mediaType="application/java" value='#[[{
 							id_tienda: "tie-1",
 							nombre: "Panadería La Esquina",
 							direccion: "Calle 10 # 5-20",
@@ -48,7 +51,6 @@
 							id_cadena: null,
 							id_en_cadena: null
 						}]]' />
-					</munit-tools:variables>
 				</munit-tools:then-return>
 			</munit-tools:mock-when>
 		</munit:behavior>
@@ -81,13 +83,12 @@
 	<munit:test name="sucursal-de-cadena-responde-200-con-cadena"
 		description="tie-2 (sucursal) devuelve la Tienda con id_cadena e id_en_cadena">
 		<munit:behavior>
-			<munit-tools:mock-when doc:name="Simula Select-tienda" processor="db:select">
+			<munit-tools:mock-when doc:name="Simula Select-tiendas-por-ids" processor="db:select">
 				<munit-tools:with-attributes>
-					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tienda" />
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
 				</munit-tools:with-attributes>
 				<munit-tools:then-return>
-					<munit-tools:variables>
-						<munit-tools:variable key="tienda" mediaType="application/java" value='#[[{
+					<munit-tools:payload mediaType="application/java" value='#[[{
 							id_tienda: "tie-2",
 							nombre: "Farmacias Salud Centro",
 							direccion: "Av. Principal # 20-15",
@@ -98,7 +99,6 @@
 							id_cadena: "cad-1",
 							id_en_cadena: "SUC-014"
 						}]]' />
-					</munit-tools:variables>
 				</munit-tools:then-return>
 			</munit-tools:mock-when>
 		</munit:behavior>
@@ -135,14 +135,12 @@
 			<munit:enable-flow-source value="tiendas-sapi-main" />
 		</munit:enable-flow-sources>
 		<munit:behavior>
-			<munit-tools:mock-when doc:name="Simula Select-tienda sin filas" processor="db:select">
+			<munit-tools:mock-when doc:name="Simula Select-tiendas-por-ids sin filas" processor="db:select">
 				<munit-tools:with-attributes>
-					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tienda" />
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
 				</munit-tools:with-attributes>
 				<munit-tools:then-return>
-					<munit-tools:variables>
-						<munit-tools:variable key="tienda" value="#[[]]" mediaType="application/java" />
-					</munit-tools:variables>
+					<munit-tools:payload mediaType="application/java" value="#[[]]" />
 				</munit-tools:then-return>
 			</munit-tools:mock-when>
 		</munit:behavior>
@@ -166,6 +164,183 @@
 			<munit-tools:assert-that doc:name="Mensaje sin datos internos"
 				expression="#[(payload.mensaje default '') matches /(?i).*(select|sql|postgres|jdbc|5432).*/]"
 				is="#[MunitTools::equalTo(false)]" message="El mensaje trae datos internos" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- ===================================================================================
+		MDX-010: GET /tiendas. Opción A de ella (2026-12-07): un Choice con dos caminos.
+		  - Sin ids  → Select-todas-las-tiendas   (SELECT ... FROM tiendas)
+		  - Con ids  → Select-tiendas-por-ids     (... WHERE id_tienda = ANY(string_to_array(:ids, ',')))
+		Select-tiendas-por-ids es el mismo de MDX-011 (sub-flow compartido). Los dos se llaman con un
+		flow-ref con target "tiendas" (el simulacro devuelve el payload) y piden horario::text. Las pruebas reconocen cada Select por su doc:name: tienen que llamarse así.
+		Qué NO prueban estas pruebas: que el SQL filtre bien (la base está simulada). Eso se prueba
+		a mano en Postman contra la base real (ids=tie-1,tie-3 y ids=tie-1,tie-999).
+		=================================================================================== -->
+
+	<!-- MDX-010, criterios 1 y 5: sin ids responde todas, cada una con la forma de MDX-011
+		(barrio sin id_cadena; sucursal con id_cadena e id_en_cadena). Usa el Select de todas,
+		no el de ids. -->
+	<munit:test name="sin-ids-responde-200-con-todas-las-tiendas"
+		description="GET /tiendas sin ids devuelve las tres tiendas con la forma del contrato y usa Select-todas-las-tiendas">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-todas-las-tiendas" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-todas-las-tiendas" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[
+							{ id_tienda: "tie-1", nombre: "Panadería La Esquina", direccion: "Calle 10 # 5-20",
+							  horario: write([{ dia: "lunes", apertura: "06:00", cierre: "20:00" }], "application/json"),
+							  estado: "abierta", id_cadena: null, id_en_cadena: null },
+							{ id_tienda: "tie-2", nombre: "Farmacias Salud Centro", direccion: "Av. Principal # 20-15",
+							  horario: write([{ dia: "lunes", apertura: "08:00", cierre: "22:00" }], "application/json"),
+							  estado: "cerrada", id_cadena: "cad-1", id_en_cadena: "SUC-014" },
+							{ id_tienda: "tie-3", nombre: "Tienda Don Pepe", direccion: "Carrera 15 # 8-30",
+							  horario: write([{ dia: "lunes", apertura: "07:00", cierre: "21:00" }], "application/json"),
+							  estado: "abierta", id_cadena: null, id_en_cadena: null }
+						]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada GET /tiendas sin ids">
+				<munit:attributes value='#[{ queryParams: {} }]' />
+			</munit:set-event>
+			<flow-ref doc:name="GET /tiendas" name="get:\tiendas:tiendas-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call doc:name="No usa el Select de ids" processor="db:select" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+			<!-- Valor esperado escrito a mano: lista de Tienda del contrato (tiendas-lista.raml),
+				con ids de la regla 13 y la dirección sin id -->
+			<munit-tools:assert-that doc:name="Lista igual al contrato" expression="#[payload]"
+				is='#[MunitTools::equalTo([
+					{ id_tienda: "tie-1", nombre: "Panadería La Esquina", direccion: { texto: "Calle 10 # 5-20" },
+					  horario: [{ dia: "lunes", apertura: "06:00", cierre: "20:00" }], estado: "abierta" },
+					{ id_tienda: "tie-2", nombre: "Farmacias Salud Centro", direccion: { texto: "Av. Principal # 20-15" },
+					  horario: [{ dia: "lunes", apertura: "08:00", cierre: "22:00" }], estado: "cerrada",
+					  id_cadena: "cad-1", id_en_cadena: "SUC-014" },
+					{ id_tienda: "tie-3", nombre: "Tienda Don Pepe", direccion: { texto: "Carrera 15 # 8-30" },
+					  horario: [{ dia: "lunes", apertura: "07:00", cierre: "21:00" }], estado: "abierta" }
+				])]'
+				message="La lista de todas las tiendas no sale con la forma del contrato" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-010, criterio 2: con ids usa el Select de ids (no el de todas) y responde lo que
+		ese Select encuentra, con la forma del contrato. -->
+	<munit:test name="con-ids-usa-el-select-de-ids-y-responde-200"
+		description="GET /tiendas?ids=tie-1,tie-3 usa Select-tiendas-por-ids y devuelve solo esas dos">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-tiendas-por-ids" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[
+							{ id_tienda: "tie-1", nombre: "Panadería La Esquina", direccion: "Calle 10 # 5-20",
+							  horario: write([{ dia: "lunes", apertura: "06:00", cierre: "20:00" }], "application/json"),
+							  estado: "abierta", id_cadena: null, id_en_cadena: null },
+							{ id_tienda: "tie-3", nombre: "Tienda Don Pepe", direccion: "Carrera 15 # 8-30",
+							  horario: write([{ dia: "lunes", apertura: "07:00", cierre: "21:00" }], "application/json"),
+							  estado: "abierta", id_cadena: null, id_en_cadena: null }
+						]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada GET /tiendas?ids=tie-1,tie-3">
+				<munit:attributes value='#[{ queryParams: { ids: "tie-1,tie-3" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="GET /tiendas" name="get:\tiendas:tiendas-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call doc:name="Usa el Select de ids una vez" processor="db:select" times="1">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+			<munit-tools:verify-call doc:name="No usa el Select de todas" processor="db:select" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-todas-las-tiendas" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+			<munit-tools:assert-that doc:name="Solo tie-1 y tie-3" expression="#[payload]"
+				is='#[MunitTools::equalTo([
+					{ id_tienda: "tie-1", nombre: "Panadería La Esquina", direccion: { texto: "Calle 10 # 5-20" },
+					  horario: [{ dia: "lunes", apertura: "06:00", cierre: "20:00" }], estado: "abierta" },
+					{ id_tienda: "tie-3", nombre: "Tienda Don Pepe", direccion: { texto: "Carrera 15 # 8-30" },
+					  horario: [{ dia: "lunes", apertura: "07:00", cierre: "21:00" }], estado: "abierta" }
+				])]'
+				message="La lista filtrada no sale con la forma del contrato" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-010, criterio 3: si un id pedido no existe, NO es 404: responde 200 con las que
+		sí existen (decisión de ella del 2026-11-19). Se llama por HTTP para comprobar el código
+		que recibe quien llama: si el flujo lanzara MDX:NO_ENCONTRADO, aquí saldría 404. -->
+	<munit:test name="con-un-id-que-no-existe-responde-200-no-404"
+		description="GET /tiendas?ids=tie-1,tie-999 responde 200 solo con tie-1">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="tiendas-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-tiendas-por-ids con solo tie-1" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[
+							{ id_tienda: "tie-1", nombre: "Panadería La Esquina", direccion: "Calle 10 # 5-20",
+							  horario: write([{ dia: "lunes", apertura: "06:00", cierre: "20:00" }], "application/json"),
+							  estado: "abierta", id_cadena: null, id_en_cadena: null }
+						]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="GET /api/v1/tiendas?ids=tie-1,tie-999" method="GET" config-ref="Llamar-a-tiendas-sapi"
+				path="/api/v1/tiendas" sendCorrelationId="NEVER">
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-ids" }]]]></http:headers>
+				<http:query-params><![CDATA[#[{ ids: "tie-1,tie-999" }]]]></http:query-params>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 200" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(200)]" message="Un id que no existe no debe dar error" />
+			<munit-tools:assert-that doc:name="Solo tie-1" expression="#[payload map $.id_tienda]"
+				is='#[MunitTools::equalTo(["tie-1"])]' message="La lista no trae solo tie-1" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-010, criterio 4: sin tiendas guardadas responde 200 con la lista vacía (no 404). -->
+	<munit:test name="sin-tiendas-guardadas-responde-200-con-lista-vacia"
+		description="GET /tiendas cuando la tabla está vacía devuelve []">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-todas-las-tiendas sin filas" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-todas-las-tiendas" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[[]]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada GET /tiendas sin ids">
+				<munit:attributes value='#[{ queryParams: {} }]' />
+			</munit:set-event>
+			<flow-ref doc:name="GET /tiendas" name="get:\tiendas:tiendas-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Lista vacía" expression="#[payload]"
+				is="#[MunitTools::equalTo([])]" message="Sin tiendas no responde la lista vacía" />
 		</munit:validation>
 	</munit:test>
 
