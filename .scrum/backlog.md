@@ -71,7 +71,7 @@
 
 ### MDX-012 · tiendas-sapi: POST /tiendas
 - Tipo: historia
-- Estado: lista
+- Estado: en-curso
 - Puntos: 3
 - Sprint: 2
 - Épica: System APIs
@@ -79,7 +79,7 @@
 - Cerrada: —
 - Historia: Como gestionar-tienda-papi quiero guardar una tienda nueva para que el gerente la cree desde el portal (decisión 51); nace `cerrada`.
 - Criterios de aceptación:
-  - [ ] Con `nombre`, `direccion.texto` y `horario`, responde 201 con la tienda guardada: `estado: cerrada`, `id_tienda` con la forma `tie-<número>` y `direccion.id_direccion` con la forma `dir-<número>` (regla 13).
+  - [ ] Con `nombre`, `direccion.texto` y `horario`, responde 201 con la tienda guardada: `estado: cerrada`, `id_tienda` con la forma `tie-<número>` (regla 13) y `direccion` como `{ texto }`, sin `id_direccion` (decisión de ella 2026-12-09, opción 1: igual que MDX-011 y MDX-010).
   - [ ] Si trae `id_cadena` e `id_en_cadena`, los guarda tal cual (sucursal); si no, queda de barrio.
   - [ ] Si falta `nombre`, `direccion` u `horario`, responde 400 `solicitud-invalida`.
   - [ ] Un `horario` vacío (`[]`) responde 400 (mínimo un día, regla 14).
@@ -96,6 +96,13 @@
   | Errores | 400, 401, 404 y 500 con el cuerpo `Error` (`codigo`, `mensaje`, `correlacion`) |
 
   Ejemplo de cuerpo: `{ "nombre": "Panadería La Esquina", "direccion": { "texto": "Calle 10 # 5-20" }, "horario": [ { "dia": "lunes", "apertura": "06:00", "cierre": "20:00" } ] }`
+- Pruebas: (aprobada por ella el 2026-12-09; suite `src/test/munit/crear-tienda-test-suite.xml` (2026-12-09: la suite única se dividió en una por subflujo: `obtener-tiendas`, `obtener-tiendas-por-id`, `crear-tienda`; pedido de ella); INSERT simulado con `mock-when` sobre `Insert-tienda`. Decisiones: secuencia de PostgreSQL para `tie-<número>` (A1, empieza en 100); `MDX:SOLICITUD_INVALIDA` en la rama 400 del global)
+  - [ ] tienda-de-barrio-responde-201-cerrada (criterio 1) — escrita; rojo esperado: hoy devuelve el ejemplo fijo (id `A`, con `id_direccion`) y sin `httpStatus` 201
+  - [ ] sucursal-guarda-id-cadena-e-id-en-cadena (criterio 2)
+  - [ ] ignora-id-tienda-y-estado-del-cuerpo (criterio 5)
+  - [ ] sin-nombre-responde-400 (criterio 3, por HTTP)
+  - [ ] horario-vacio-responde-400 (criterio 4, por HTTP; lo rechaza APIkit por `minItems: 1`)
+  - [ ] manual: Postman contra Docker: 201 y la fila queda en `tiendas` con `tie-<n>` y `cerrada`
 
 ### MDX-013 · tiendas-sapi: PATCH /tiendas/{id_tienda}
 - Tipo: historia
@@ -114,7 +121,7 @@
   - [ ] Si trae `id_cadena`, `id_en_cadena` o `id_tienda`, responde 400 `solicitud-invalida` y no cambia nada.
   - [ ] Con una tienda que no existe responde 404.
   - [ ] Hay pruebas MUnit en verde para estado, horario, un 400 y el 404, con la base de datos simulada.
-- Notas: `tiendas-sapi` no revisa reglas: la guarda «no abrir sin productos» (decisión 51f) la hace `gestionar-tienda-papi`. Decisión de ella (2026-11-19): horario = semana completa, mínimo un día. ⚠️ Al cambiar `direccion` se sugiere conservar el mismo `id_direccion` y cambiar solo el `texto` (por confirmar al construir). Estimada contra MDX-008 (igual: cambio parcial y reemplazo del horario). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Contrato (copia de `tiendas-sapi.raml`):
+- Notas: `tiendas-sapi` no revisa reglas: la guarda «no abrir sin productos» (decisión 51f) la hace `gestionar-tienda-papi`. Decisión de ella (2026-11-19): horario = semana completa, mínimo un día. Al cambiar `direccion` se cambia solo el `texto` (la tabla no guarda `id_direccion`; 2026-12-09). Estimada contra MDX-008 (igual: cambio parcial y reemplazo del horario). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Contrato (copia de `tiendas-sapi.raml`):
 
   | | |
   |---|---|

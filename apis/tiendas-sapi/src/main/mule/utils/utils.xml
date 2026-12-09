@@ -5,7 +5,7 @@
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
 	<sub-flow name="build-obj-tienda-sub-flow" doc:id="920183f4-90f0-4cbd-802a-fe4b9d4bb2ec" >
-		<ee:transform doc:name="build_obj_tienda" doc:id="1a1d6701-f93d-4cb6-9d79-9c99278195d8" >
+		<ee:transform doc:name="build_obj_tienda" doc:id="8724e6e1-176d-4809-baa9-8da09f8cf9c3" >
 			<ee:message >
 				<ee:set-payload ><![CDATA[%dw 2.0
 output application/json skipNullOn="everywhere"

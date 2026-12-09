@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<sub-flow name="obtener-tiendas-sub-flow" doc:id="da62c73f-3ecf-43f2-a127-08e2905eef7b" >
+		<ee:transform doc:name="vars.ids_tienda" doc:id="4cfacebb-b49d-4cc7-b69d-8957ac348eb1" >
+			<ee:variables >
+				<ee:set-variable variableName="ids_tienda" ><![CDATA[attributes.queryParams.'ids' ]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<logger level="INFO" doc:name="inicio" doc:id="93ae1191-1d92-4458-b05f-e496dafee43c" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas?" ++ (vars.ids_tienda default "todas") ++ " | inicio | correlacion: " ++ correlationId]' />
+		<choice doc:name="Choice" doc:id="a2fa79ae-50b1-4bea-97f3-20e464b08c2e" >
+			<when expression="#[!isEmpty(vars.ids_tienda)]" >
+				<flow-ref doc:name="select-tiendas-por-ids-sub-flow" doc:id="e2a81d55-e721-4c73-9aba-8f29666d3506" name="select-tiendas-por-ids-sub-flow" target="tiendas" />
+				<flow-ref doc:name="build-obj-tienda-sub-flow" doc:id="d23b6bca-ce09-4bd4-bf46-21ff98dafd30" name="build-obj-tienda-sub-flow" />
+			</when>
+			<otherwise >
+				<flow-ref doc:name="select-all-tiendas-sub-flow" doc:id="3fda7998-29f6-480e-bb1a-5871eb8cb609" name="select-all-tiendas-sub-flow" target="tiendas" />
+				<flow-ref doc:name="build-obj-tienda-sub-flow" doc:id="cce571b4-341a-46ec-a51e-6e00da7f1dec" name="build-obj-tienda-sub-flow" />
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="fin" doc:id="9cc76e4f-e445-4498-87f9-973dac1d0f93" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas?" ++ (vars.ids_tienda default "todas") ++ " | fin 200 | size: " ++ (sizeOf(payload) as String) ++ " | correlacion: " ++ correlationId]' />
+	</sub-flow>
+	<sub-flow name="obtener-tiendas-por-id-sub-flow" doc:id="18992f90-0e91-42c0-809a-710b5fcf18af" >
+		<logger level="INFO" doc:name="inicio" doc:id="ac06d942-6584-4164-9ebb-e7972e7ef734" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas/" ++ attributes.uriParams.id_tienda ++ " | inicio | correlacion: " ++ correlationId]' />
+		<ee:transform doc:name="vars.ids_tienda" doc:id="549227e4-2eec-4ac5-a66e-ade2e74c4a5d" >
+			<ee:variables >
+				<ee:set-variable variableName="ids_tienda" ><![CDATA[attributes.uriParams.'id_tienda' ]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="db-tienda-by-id-sub-flow" doc:id="16394816-1cc7-42d4-bc71-64bcade2ce21" name="select-tiendas-por-ids-sub-flow" target="tiendas" />
+		<choice doc:name="is_empty_vars.tiendas" doc:id="c0cc809d-7e00-4d88-9530-de78c833baf7" >
+			<when expression="#[isEmpty(vars.tiendas)]" >
+				<raise-error doc:name="Raise error" doc:id="71507c53-6ea0-4375-8558-84df5bdef8b5" type="MDX:NO_ENCONTRADO" description="La tienda pedida no existe." />
+			</when>
+		</choice>
+		<flow-ref doc:name="build-obj-tienda-sub-flow" doc:id="9f7cf822-0c24-4317-b40b-fbffee041fd1" name="build-obj-tienda-sub-flow"/>
+		<set-payload value="#[payload[0]]" doc:name="tienda" doc:id="bb459216-c2dd-4783-a1e2-6008f558537f" />
+		<logger level="INFO" doc:name="fin" doc:id="c856fe06-8c68-41f0-bef0-4de4f44f7eea" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas/" ++ (vars.ids_tienda as String) ++ " | fin 200 | size: " ++ (sizeOf(payload) as String) ++ " | correlacion: " ++ correlationId]' />
+	</sub-flow>
+	<sub-flow name="crear-tienda-sub-flow" doc:id="4892f8a9-9de9-414f-9d54-59635790ba04" >
+		<logger level="INFO" doc:name="Logger" doc:id="bd8ed2ee-29b8-4f6e-a9bd-11538ec78afe" />
+	</sub-flow>
+</mule>

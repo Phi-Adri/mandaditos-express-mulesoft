@@ -10,9 +10,15 @@ Capacidad: 60 bloques (10 días hábiles × 6 bloques en una sola ventana; festi
 ## Cambios de alcance
 
 ## Dailies
+### 2026-12-09
+- Hice (7-dic; el 8 fue festivo): MDX-009 (tablas `cadenas` y `tiendas`, script escrito por ella), MDX-011 y MDX-010 hechas, con sus MUnit en verde (3 y 7), subidas a GitHub (commits `63da3e1`, `8d14e62` y el de MDX-010). Se trabajó todo el día.
+- Haré: 3 historias: MDX-012 (POST /tiendas), MDX-013 (PATCH /tiendas/{id_tienda}) y MDX-014 (GET /cadenas/{id_cadena}); 8 puntos.
+- Bloqueos: disponibilidad: sin niñera, empieza tarde (impedimento 1).
+- Bloques: 7-dic: 8 bloques, unos 4 h (de la bitácora de la sesión 37). Sprint: 7 de 25 puntos; quedan 9 días hábiles (9 al 21-dic) y 18 puntos.
 
 ## Impedimentos
 | # | Desde | Qué bloquea | Historia | Acción siguiente | Estado |
 |---|---|---|---|---|---|
+| 1 | 2026-12-09 | Disponibilidad: sin niñera, empieza tarde; menos bloques en el día | Todas (ritmo del sprint) | Usar la ventana que quede con bloques limpios; si al cierre del día faltan bloques, mover MDX-017 y MDX-018 fuera primero (no afectan el objetivo) | abierto |
 
 ## Cierre

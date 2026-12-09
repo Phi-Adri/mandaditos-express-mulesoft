@@ -9,7 +9,7 @@
 		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
 		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
 		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
-	<munit:config name="tiendas-sapi-test-suite.xml" />
+	<munit:config name="obtener-tiendas-test-suite.xml" />
 
 	<!-- Para las pruebas que llaman a la API por HTTP (pasan por el Listener y el manejador de main) -->
 	<http:request-config name="Llamar-a-tiendas-sapi">
@@ -27,145 +27,6 @@
 		id_cadena e id_en_cadena llegan en null.
 		Ojo: para que el horario llegue como texto, el SELECT debe pedirlo así: horario::text
 		(un jsonb sin convertir le llega a Mule como un objeto de Java de PostgreSQL, no como texto). -->
-
-	<!-- MDX-011, criterio 1 (tienda de barrio): tie-1 responde 200 con la forma del contrato.
-		En barrio NO vienen id_cadena ni id_en_cadena (tiendas.raml: «No viene si la tienda es de barrio»).
-		La dirección sale como objeto con solo el texto (decisión de ella, 2026-12-07). -->
-	<munit:test name="tienda-de-barrio-responde-200-sin-cadena"
-		description="tie-1 (barrio) devuelve la Tienda con direccion { texto }, el horario como lista y sin id_cadena ni id_en_cadena">
-		<munit:behavior>
-			<munit-tools:mock-when doc:name="Simula Select-tiendas-por-ids" processor="db:select">
-				<munit-tools:with-attributes>
-					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
-				</munit-tools:with-attributes>
-				<munit-tools:then-return>
-					<munit-tools:payload mediaType="application/java" value='#[[{
-							id_tienda: "tie-1",
-							nombre: "Panadería La Esquina",
-							direccion: "Calle 10 # 5-20",
-							horario: write([
-								{ dia: "lunes", apertura: "06:00", cierre: "20:00" },
-								{ dia: "sabado", apertura: "07:00", cierre: "14:00" }
-							], "application/json"),
-							estado: "abierta",
-							id_cadena: null,
-							id_en_cadena: null
-						}]]' />
-				</munit-tools:then-return>
-			</munit-tools:mock-when>
-		</munit:behavior>
-		<munit:execution>
-			<munit:set-event doc:name="Llamada GET /tiendas/tie-1">
-				<munit:attributes value='#[{ uriParams: { id_tienda: "tie-1" } }]' />
-			</munit:set-event>
-			<flow-ref doc:name="GET /tiendas/{id_tienda}" name="get:\tiendas\(id_tienda):tiendas-sapi-config" />
-		</munit:execution>
-		<munit:validation>
-			<!-- Valor esperado escrito a mano: ejemplo tienda-de-barrio del contrato (tienda.raml),
-				con los ids de la regla 13 y la dirección sin id -->
-			<munit-tools:assert-that doc:name="Cuerpo igual al contrato" expression="#[payload]"
-				is='#[MunitTools::equalTo({
-					id_tienda: "tie-1",
-					nombre: "Panadería La Esquina",
-					direccion: { texto: "Calle 10 # 5-20" },
-					horario: [
-						{ dia: "lunes", apertura: "06:00", cierre: "20:00" },
-						{ dia: "sabado", apertura: "07:00", cierre: "14:00" }
-					],
-					estado: "abierta"
-				})]'
-				message="La tienda de barrio no sale con la forma del contrato" />
-		</munit:validation>
-	</munit:test>
-
-	<!-- MDX-011, criterio 1 (sucursal de cadena): tie-2 responde 200 con id_cadena e id_en_cadena.
-		Otra tienda (tie-2) para que una respuesta fija no pueda pasar. -->
-	<munit:test name="sucursal-de-cadena-responde-200-con-cadena"
-		description="tie-2 (sucursal) devuelve la Tienda con id_cadena e id_en_cadena">
-		<munit:behavior>
-			<munit-tools:mock-when doc:name="Simula Select-tiendas-por-ids" processor="db:select">
-				<munit-tools:with-attributes>
-					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
-				</munit-tools:with-attributes>
-				<munit-tools:then-return>
-					<munit-tools:payload mediaType="application/java" value='#[[{
-							id_tienda: "tie-2",
-							nombre: "Farmacias Salud Centro",
-							direccion: "Av. Principal # 20-15",
-							horario: write([
-								{ dia: "lunes", apertura: "08:00", cierre: "22:00" }
-							], "application/json"),
-							estado: "cerrada",
-							id_cadena: "cad-1",
-							id_en_cadena: "SUC-014"
-						}]]' />
-				</munit-tools:then-return>
-			</munit-tools:mock-when>
-		</munit:behavior>
-		<munit:execution>
-			<munit:set-event doc:name="Llamada GET /tiendas/tie-2">
-				<munit:attributes value='#[{ uriParams: { id_tienda: "tie-2" } }]' />
-			</munit:set-event>
-			<flow-ref doc:name="GET /tiendas/{id_tienda}" name="get:\tiendas\(id_tienda):tiendas-sapi-config" />
-		</munit:execution>
-		<munit:validation>
-			<!-- Valor esperado escrito a mano: ejemplo sucursal-de-cadena del contrato (tienda.raml) -->
-			<munit-tools:assert-that doc:name="Cuerpo igual al contrato" expression="#[payload]"
-				is='#[MunitTools::equalTo({
-					id_tienda: "tie-2",
-					nombre: "Farmacias Salud Centro",
-					direccion: { texto: "Av. Principal # 20-15" },
-					horario: [
-						{ dia: "lunes", apertura: "08:00", cierre: "22:00" }
-					],
-					estado: "cerrada",
-					id_cadena: "cad-1",
-					id_en_cadena: "SUC-014"
-				})]'
-				message="La sucursal no sale con la forma del contrato" />
-		</munit:validation>
-	</munit:test>
-
-	<!-- MDX-011, criterio 2: una tienda que no existe responde 404 no-encontrado.
-		Se llama por HTTP (no con flow-ref) para que el error pase por el manejador de main
-		y se pueda revisar el cuerpo Error. -->
-	<munit:test name="tienda-inexistente-responde-404-no-encontrado"
-		description="tie-999 no está en la base: 404 con codigo no-encontrado, mensaje sin datos internos y la correlación">
-		<munit:enable-flow-sources>
-			<munit:enable-flow-source value="tiendas-sapi-main" />
-		</munit:enable-flow-sources>
-		<munit:behavior>
-			<munit-tools:mock-when doc:name="Simula Select-tiendas-por-ids sin filas" processor="db:select">
-				<munit-tools:with-attributes>
-					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
-				</munit-tools:with-attributes>
-				<munit-tools:then-return>
-					<munit-tools:payload mediaType="application/java" value="#[[]]" />
-				</munit-tools:then-return>
-			</munit-tools:mock-when>
-		</munit:behavior>
-		<munit:execution>
-			<http:request doc:name="GET /api/v1/tiendas/tie-999" method="GET" config-ref="Llamar-a-tiendas-sapi"
-				path="/api/v1/tiendas/tie-999" sendCorrelationId="NEVER">
-				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-tie-999" }]]]></http:headers>
-				<http:response-validator>
-					<http:success-status-code-validator values="100..599" />
-				</http:response-validator>
-			</http:request>
-		</munit:execution>
-		<munit:validation>
-			<munit-tools:assert-that doc:name="Código 404" expression="#[attributes.statusCode]"
-				is="#[MunitTools::equalTo(404)]" message="La tienda inexistente no responde 404" />
-			<munit-tools:assert-that doc:name="codigo no-encontrado" expression="#[payload.codigo]"
-				is='#[MunitTools::equalTo("no-encontrado")]' message="El codigo no es no-encontrado" />
-			<munit-tools:assert-that doc:name="Correlación" expression="#[payload.correlacion]"
-				is='#[MunitTools::equalTo("prueba-tie-999")]' message="El error no trae la correlación recibida" />
-			<!-- Sin datos internos: el mensaje no habla de SQL ni de la base -->
-			<munit-tools:assert-that doc:name="Mensaje sin datos internos"
-				expression="#[(payload.mensaje default '') matches /(?i).*(select|sql|postgres|jdbc|5432).*/]"
-				is="#[MunitTools::equalTo(false)]" message="El mensaje trae datos internos" />
-		</munit:validation>
-	</munit:test>
 
 	<!-- ===================================================================================
 		MDX-010: GET /tiendas. Opción A de ella (2026-12-07): un Choice con dos caminos.
@@ -343,5 +204,4 @@
 				is="#[MunitTools::equalTo([])]" message="Sin tiendas no responde la lista vacía" />
 		</munit:validation>
 	</munit:test>
-
 </mule>

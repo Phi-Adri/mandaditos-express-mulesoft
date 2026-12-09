@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="crear-tienda-test-suite.xml" />
+
+	<!-- Para las pruebas que llaman a la API por HTTP (pasan por el Listener y el manejador de main) -->
+	<http:request-config name="Llamar-a-tiendas-sapi">
+		<http:request-connection host="localhost" port="${http.port}" />
+	</http:request-config>
+
+	<!-- MDX-012 (POST /tiendas). Decisiones de ella (2026-12-09):
+		- El número de tie-<número> sale de una SECUENCIA de PostgreSQL (opción A1): el INSERT arma
+		  'tie-' || nextval(...) y el id vuelve en las llaves generadas (generatedKeys).
+		- La dirección se devuelve como { texto }, sin id_direccion (opción 1).
+		- Si falta nombre, direccion u horario: Raise Error MDX:SOLICITUD_INVALIDA (rama 400 del global).
+		El INSERT está simulado. ⚠️ Forma de la respuesta de db:insert con llaves generadas
+		({ affectedRows, generatedKeys: { id_tienda } }) por verificar en la prueba manual. -->
+
+	<!-- MDX-012, criterio 1: tienda de barrio → 201, nace cerrada, id_tienda que pone la API,
+		direccion { texto }, sin id_cadena ni id_en_cadena. -->
+	<munit:test name="tienda-de-barrio-responde-201-cerrada"
+		description="POST /tiendas de barrio devuelve 201 con la Tienda guardada: id tie-100, estado cerrada y direccion { texto }">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Insert-tienda" processor="db:insert">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-tienda" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java"
+						value='#[{ affectedRows: 1, generatedKeys: { id_tienda: "tie-100" } }]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada POST /tiendas (barrio)">
+				<munit:payload mediaType="application/json" value='#[output application/json --- {
+						nombre: "Frutería El Mango",
+						direccion: { texto: "Calle 30 # 12-40" },
+						horario: [ { dia: "lunes", apertura: "07:00", cierre: "19:00" } ]
+					}]' />
+			</munit:set-event>
+			<flow-ref doc:name="POST /tiendas" name="post:\tiendas:application\json:tiendas-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 201" expression="#[vars.httpStatus]"
+				is="#[MunitTools::equalTo(201)]"
+				message="POST /tiendas no responde 201 (vars.httpStatus)" />
+			<!-- Valor esperado escrito a mano: lo enviado + el id que puso la base + estado cerrada -->
+			<munit-tools:assert-that doc:name="Cuerpo igual al contrato" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					id_tienda: "tie-100",
+					nombre: "Frutería El Mango",
+					direccion: { texto: "Calle 30 # 12-40" },
+					horario: [ { dia: "lunes", apertura: "07:00", cierre: "19:00" } ],
+					estado: "cerrada"
+				})]'
+				message="La tienda creada no sale con la forma del contrato" />
+		</munit:validation>
+	</munit:test>
+</mule>
