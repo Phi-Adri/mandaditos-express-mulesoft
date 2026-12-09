@@ -5,6 +5,12 @@
 --   cmd /c "docker exec -i mandaditos-db-postgres psql -U tiendas_sapi -d tiendas < db\tiendas\01-tablas.sql"
 --   (con cmd y <, el archivo llega tal cual en UTF-8; con Get-Content | de PowerShell 5.1 las tildes llegan como ?)
 
+--Una secuencia es un contador que vive dentro de la base. Cada vez que le pides el siguiente número con nextval(...), te da uno nuevo y nunca repite, aunque dos gerentes creen una tienda en el mismo segundo.
+--Pedirle un número y pegarle el prefijo SELECT 'tur-' || nextval('seq_turnos');  donde va la query
+CREATE SEQUENCE IF NOT EXISTS seq_cadena START WITH 100; --empiezan en 100 para no chocar con los datos de prueba.
+CREATE SEQUENCE IF NOT EXISTS seq_tienda START WITH 100; --empiezan en 100 para no chocar con los datos de prueba.
+
+
 CREATE TABLE IF NOT EXISTS cadenas (
     id_cadena   VARCHAR(20)  PRIMARY KEY,      -- ej. cad-12 (regla 13: prefijo + guion + número)
     nombre      VARCHAR(100) NOT NULL,

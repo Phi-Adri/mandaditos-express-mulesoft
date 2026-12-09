@@ -12,7 +12,7 @@
 	<munit:config name="crear-tienda-test-suite.xml" />
 
 	<!-- Para las pruebas que llaman a la API por HTTP (pasan por el Listener y el manejador de main) -->
-	<http:request-config name="Llamar-a-tiendas-sapi">
+	<http:request-config name="Llamar-a-tiendas-sapi-crear-tienda">
 		<http:request-connection host="localhost" port="${http.port}" />
 	</http:request-config>
 
@@ -21,8 +21,10 @@
 		  'tie-' || nextval(...) y el id vuelve en las llaves generadas (generatedKeys).
 		- La dirección se devuelve como { texto }, sin id_direccion (opción 1).
 		- Si falta nombre, direccion u horario: Raise Error MDX:SOLICITUD_INVALIDA (rama 400 del global).
-		El INSERT está simulado. ⚠️ Forma de la respuesta de db:insert con llaves generadas
-		({ affectedRows, generatedKeys: { id_tienda } }) por verificar en la prueba manual. -->
+		El INSERT está simulado. Forma de la respuesta de db:insert con llaves generadas
+		({ affectedRows, generatedKeys: { id_tienda } }): comprobada contra Docker el 2026-12-09 (Debug).
+		El Insert tiene Target Variable "responseInsert": el simulacro devuelve esa VARIABLE, no el
+		payload (igual que en clientes-sapi, MDX-008); así el payload sigue siendo la tienda que llegó. -->
 
 	<!-- MDX-012, criterio 1: tienda de barrio → 201, nace cerrada, id_tienda que pone la API,
 		direccion { texto }, sin id_cadena ni id_en_cadena. -->
@@ -34,8 +36,10 @@
 					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-tienda" />
 				</munit-tools:with-attributes>
 				<munit-tools:then-return>
-					<munit-tools:payload mediaType="application/java"
-						value='#[{ affectedRows: 1, generatedKeys: { id_tienda: "tie-100" } }]' />
+					<munit-tools:variables>
+						<munit-tools:variable key="responseInsert" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: { id_tienda: "tie-100" } }]' />
+					</munit-tools:variables>
 				</munit-tools:then-return>
 			</munit-tools:mock-when>
 		</munit:behavior>
@@ -63,6 +67,207 @@
 					estado: "cerrada"
 				})]'
 				message="La tienda creada no sale con la forma del contrato" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-012, criterio 2: sucursal de cadena → guarda id_cadena e id_en_cadena tal cual y los
+		devuelve. Otra tienda y otro id (tie-101) para que una respuesta fija no pueda pasar.
+		Con la base simulada no se ve lo que se guardó: eso lo revisa la prueba manual (Postman + Docker). -->
+	<munit:test name="sucursal-guarda-id-cadena-e-id-en-cadena"
+		description="POST /tiendas de una sucursal devuelve 201 con id_cadena e id_en_cadena tal como llegaron">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Insert-tienda" processor="db:insert">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-tienda" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseInsert" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: { id_tienda: "tie-101" } }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada POST /tiendas (sucursal)">
+				<munit:payload mediaType="application/json" value='#[output application/json --- {
+						nombre: "Farmacias Salud Norte",
+						direccion: { texto: "Av. 68 # 80-10" },
+						horario: [ { dia: "martes", apertura: "08:00", cierre: "22:00" } ],
+						id_cadena: "cad-1",
+						id_en_cadena: "SUC-020"
+					}]' />
+			</munit:set-event>
+			<flow-ref doc:name="POST /tiendas" name="post:\tiendas:application\json:tiendas-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 201" expression="#[vars.httpStatus]"
+				is="#[MunitTools::equalTo(201)]"
+				message="POST /tiendas (sucursal) no responde 201 (vars.httpStatus)" />
+			<!-- Valor esperado escrito a mano: lo enviado + el id que puso la base + estado cerrada -->
+			<munit-tools:assert-that doc:name="Cuerpo igual al contrato" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					id_tienda: "tie-101",
+					nombre: "Farmacias Salud Norte",
+					direccion: { texto: "Av. 68 # 80-10" },
+					horario: [ { dia: "martes", apertura: "08:00", cierre: "22:00" } ],
+					estado: "cerrada",
+					id_cadena: "cad-1",
+					id_en_cadena: "SUC-020"
+				})]'
+				message="La sucursal creada no trae id_cadena e id_en_cadena como llegaron" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-012, criterio 5: si el cuerpo trae id_tienda o estado, no se usan. El id lo pone la API
+		(secuencia de la base) y la tienda nace cerrada (DEFAULT de la columna estado). -->
+	<munit:test name="ignora-id-tienda-y-estado-del-cuerpo"
+		description="POST /tiendas con id_tienda X y estado abierta en el cuerpo responde con el id de la base y estado cerrada">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Insert-tienda" processor="db:insert">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-tienda" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseInsert" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: { id_tienda: "tie-102" } }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada POST /tiendas (con id_tienda y estado)">
+				<munit:payload mediaType="application/json" value='#[output application/json --- {
+						id_tienda: "X",
+						estado: "abierta",
+						nombre: "Miscelánea La 14",
+						direccion: { texto: "Calle 14 # 3-07" },
+						horario: [ { dia: "viernes", apertura: "09:00", cierre: "18:00" } ]
+					}]' />
+			</munit:set-event>
+			<flow-ref doc:name="POST /tiendas" name="post:\tiendas:application\json:tiendas-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<!-- Valor esperado escrito a mano: el id de la base (no "X") y cerrada (no "abierta") -->
+			<munit-tools:assert-that doc:name="Id de la base y nace cerrada" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					id_tienda: "tie-102",
+					nombre: "Miscelánea La 14",
+					direccion: { texto: "Calle 14 # 3-07" },
+					horario: [ { dia: "viernes", apertura: "09:00", cierre: "18:00" } ],
+					estado: "cerrada"
+				})]'
+				message="La tienda usó el id_tienda o el estado que venían en el cuerpo" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-012, criterio 3: si falta nombre, direccion u horario responde 400 solicitud-invalida y NO guarda nada.
+		Una sola prueba para los tres campos (decisión de ella, 2026-12-09): un For Each recorre tres cuerpos,
+		a cada uno le falta un campo, y en cada vuelta revisa la respuesta.
+		En el tipo Tienda todos los campos son opcionales (regla 11), así que APIkit los deja pasar:
+		los revisa el flujo y lanza MDX:SOLICITUD_INVALIDA (rama 400 del global).
+		Se llama por HTTP para que el error pase por el manejador de main y se pueda revisar el cuerpo Error.
+		El Insert está simulado igual por si el flujo llegara hasta él: así no toca la base real.
+		Si falla, el mensaje muestra el objeto con "campo": así se sabe cuál de los tres no dio 400. -->
+	<munit:test name="falta-un-obligatorio-responde-400"
+		description="POST /tiendas sin nombre, sin direccion o sin horario: 400 solicitud-invalida con la correlación, y sin llamar al Insert">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="tiendas-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Insert-tienda" processor="db:insert">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-tienda" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseInsert" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: { id_tienda: "tie-103" } }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<!-- Los tres casos: cada cuerpo es completo salvo el campo que dice "campo" -->
+			<foreach doc:name="Cada campo obligatorio" collection='#[[
+					{ campo: "nombre",
+					  cuerpo: { direccion: { texto: "Calle 1 # 1-01" }, horario: [ { dia: "lunes", apertura: "08:00", cierre: "17:00" } ] } },
+					{ campo: "direccion",
+					  cuerpo: { nombre: "Tienda Sin Direccion", horario: [ { dia: "lunes", apertura: "08:00", cierre: "17:00" } ] } },
+					{ campo: "horario",
+					  cuerpo: { nombre: "Tienda Sin Horario", direccion: { texto: "Calle 1 # 1-01" } } }
+				]]'>
+				<set-variable doc:name="caso" variableName="caso" value="#[payload]" />
+				<http:request doc:name="POST /api/v1/tiendas sin un campo" method="POST" config-ref="Llamar-a-tiendas-sapi-crear-tienda"
+					path="/api/v1/tiendas" sendCorrelationId="NEVER">
+					<http:body><![CDATA[#[output application/json --- vars.caso.cuerpo]]]></http:body>
+					<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-sin-" ++ vars.caso.campo, "Content-Type": "application/json" }]]]></http:headers>
+					<http:response-validator>
+						<http:success-status-code-validator values="100..599" />
+					</http:response-validator>
+				</http:request>
+				<!-- Valor esperado escrito a mano para cada vuelta -->
+				<munit-tools:assert-that doc:name="400 solicitud-invalida con la correlación"
+					expression='#[output application/java --- { campo: vars.caso.campo, status: attributes.statusCode, codigo: payload.codigo, correlacion: payload.correlacion }]'
+					is='#[MunitTools::equalTo({ campo: vars.caso.campo, status: 400, codigo: "solicitud-invalida", correlacion: "prueba-sin-" ++ vars.caso.campo })]'
+					message="Un cuerpo sin un campo obligatorio no responde 400 solicitud-invalida (mira el campo)" />
+			</foreach>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call doc:name="No se llamó al Insert en ninguno de los tres" processor="db:insert" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-tienda" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-012, criterio 4: horario vacío ([]) responde 400 (mínimo un día, regla 14).
+		Lo rechaza APIkit solo, por el minItems: 1 del tipo Tienda en tiendas.raml: el flujo ni se ejecuta.
+		⚠️ Que APIkit aplique minItems al validar el cuerpo: por verificar con esta misma prueba. -->
+	<munit:test name="horario-vacio-responde-400"
+		description="POST /tiendas con horario [] : 400 con codigo solicitud-invalida y sin llamar al Insert">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="tiendas-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Insert-tienda" processor="db:insert">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-tienda" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseInsert" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: { id_tienda: "tie-104" } }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="POST /api/v1/tiendas con horario vacío" method="POST" config-ref="Llamar-a-tiendas-sapi-crear-tienda"
+				path="/api/v1/tiendas" sendCorrelationId="NEVER">
+				<http:body><![CDATA[#[output application/json --- {
+					nombre: "Tienda Sin Horario",
+					direccion: { texto: "Calle 2 # 2-02" },
+					horario: []
+				}]]]></http:body>
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-horario-vacio", "Content-Type": "application/json" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 400" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(400)]" message="POST /tiendas con horario vacío no responde 400" />
+			<munit-tools:assert-that doc:name="codigo solicitud-invalida" expression="#[payload.codigo]"
+				is='#[MunitTools::equalTo("solicitud-invalida")]' message="El codigo no es solicitud-invalida" />
+			<munit-tools:verify-call doc:name="No se llamó al Insert" processor="db:insert" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-tienda" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
 		</munit:validation>
 	</munit:test>
 </mule>

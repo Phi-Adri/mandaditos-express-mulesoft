@@ -12,7 +12,7 @@
 	<munit:config name="obtener-tiendas-por-id-test-suite.xml" />
 
 	<!-- Para las pruebas que llaman a la API por HTTP (pasan por el Listener y el manejador de main) -->
-	<http:request-config name="Llamar-a-tiendas-sapi">
+	<http:request-config name="Llamar-a-tiendas-sapi-obtener-tiendas-por-id">
 		<http:request-connection host="localhost" port="${http.port}" />
 	</http:request-config>
 
@@ -145,7 +145,7 @@
 			</munit-tools:mock-when>
 		</munit:behavior>
 		<munit:execution>
-			<http:request doc:name="GET /api/v1/tiendas/tie-999" method="GET" config-ref="Llamar-a-tiendas-sapi"
+			<http:request doc:name="GET /api/v1/tiendas/tie-999" method="GET" config-ref="Llamar-a-tiendas-sapi-obtener-tiendas-por-id"
 				path="/api/v1/tiendas/tie-999" sendCorrelationId="NEVER">
 				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-tie-999" }]]]></http:headers>
 				<http:response-validator>

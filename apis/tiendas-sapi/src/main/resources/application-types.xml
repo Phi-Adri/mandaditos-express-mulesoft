@@ -1,5 +1,19 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <types:mule xmlns:types="http://www.mulesoft.org/schema/mule/types">
-  <types:catalog/>
+  <types:catalog>
+    <types:type name="tienda" format="java">
+      <types:shape format="raml"><![CDATA[#%RAML 1.0 DataType
+type: object
+properties:
+    field1:
+        type: string
+    field2:
+        properties:
+            field21:
+                type: string
+            field22:
+                type: string]]></types:shape>
+    </types:type>
+  </types:catalog>
   <types:enrichment select="#b484d84b-4063-4937-9405-79801d2fd2f9"/>
 </types:mule>

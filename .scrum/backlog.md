@@ -71,12 +71,12 @@
 
 ### MDX-012 · tiendas-sapi: POST /tiendas
 - Tipo: historia
-- Estado: en-curso
+- Estado: hecha
 - Puntos: 3
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-09
 - Historia: Como gestionar-tienda-papi quiero guardar una tienda nueva para que el gerente la cree desde el portal (decisión 51); nace `cerrada`.
 - Criterios de aceptación:
   - [ ] Con `nombre`, `direccion.texto` y `horario`, responde 201 con la tienda guardada: `estado: cerrada`, `id_tienda` con la forma `tie-<número>` (regla 13) y `direccion` como `{ texto }`, sin `id_direccion` (decisión de ella 2026-12-09, opción 1: igual que MDX-011 y MDX-010).
@@ -97,12 +97,12 @@
 
   Ejemplo de cuerpo: `{ "nombre": "Panadería La Esquina", "direccion": { "texto": "Calle 10 # 5-20" }, "horario": [ { "dia": "lunes", "apertura": "06:00", "cierre": "20:00" } ] }`
 - Pruebas: (aprobada por ella el 2026-12-09; suite `src/test/munit/crear-tienda-test-suite.xml` (2026-12-09: la suite única se dividió en una por subflujo: `obtener-tiendas`, `obtener-tiendas-por-id`, `crear-tienda`; pedido de ella); INSERT simulado con `mock-when` sobre `Insert-tienda`. Decisiones: secuencia de PostgreSQL para `tie-<número>` (A1, empieza en 100); `MDX:SOLICITUD_INVALIDA` en la rama 400 del global)
-  - [ ] tienda-de-barrio-responde-201-cerrada (criterio 1) — escrita; rojo esperado: hoy devuelve el ejemplo fijo (id `A`, con `id_direccion`) y sin `httpStatus` 201
-  - [ ] sucursal-guarda-id-cadena-e-id-en-cadena (criterio 2)
-  - [ ] ignora-id-tienda-y-estado-del-cuerpo (criterio 5)
-  - [ ] sin-nombre-responde-400 (criterio 3, por HTTP)
-  - [ ] horario-vacio-responde-400 (criterio 4, por HTTP; lo rechaza APIkit por `minItems: 1`)
-  - [ ] manual: Postman contra Docker: 201 y la fila queda en `tiendas` con `tie-<n>` y `cerrada`
+  - [x] tienda-de-barrio-responde-201-cerrada (criterio 1) — verde (2026-12-09, corrida en Studio). Lo mínimo: en `crear-tienda-sub-flow`, Transform `httpStatus 201` y payload fijo con la tienda esperada (la prueba 2 obliga a leer el cuerpo y a usar `Insert-tienda`). Después (2026-12-09) ya con el Insert real: secuencia `seq_tienda` (y `seq_cadena`) en `01-tablas.sql`, Insert con Target Variable `responseInsert` (el simulacro devuelve la variable) y respuesta armada con lo que llegó + `generatedKeys.id_tienda` + `cerrada`; verde. Fila `tie-100` guardada contra Docker
+  - [x] sucursal-guarda-id-cadena-e-id-en-cadena (criterio 2) — verde (2026-12-09), directo sin rojo previo (el flujo ya pasaba los dos campos)
+  - [x] ignora-id-tienda-y-estado-del-cuerpo (criterio 5) — verde (2026-12-09), directo sin rojo previo (estado fijo y el id sale de `generatedKeys`). Confirma la ⚠️ de las notas: ignorar `id_tienda` y `estado` del cuerpo
+  - [x] falta-un-obligatorio-responde-400 (criterio 3, por HTTP) — verde (2026-12-09; rojo previo: 201). Choice `isEmpty` en los tres campos antes del Insert + `MDX:SOLICITUD_INVALIDA` en la rama 400 del global; una sola prueba con For Each para `nombre`, `direccion` y `horario` (decisión de ella, 2026-12-09; reemplaza a `sin-nombre-responde-400`). Rojo esperado: hoy responde 201. Revisa además que el Insert no se llame (`verify-call times=0`)
+  - [x] horario-vacio-responde-400 (criterio 4, por HTTP) — verde (2026-12-09). Lo cubren el `minItems: 1` de APIkit y además el `isEmpty(payload.horario)` del Choice
+  - [x] manual: Postman contra Docker — hecho el 2026-12-09: barrio `tie-100` (cerrada, sin cadena) y sucursal `tie-102` (`cad-1`, `SUC-020`), 201 en los dos. Decisión de ella: la respuesta se arma con su propio Transform `Build-obj-tienda` (opción C), no con `build-obj-tienda-sub-flow` del utils
 
 ### MDX-013 · tiendas-sapi: PATCH /tiendas/{id_tienda}
 - Tipo: historia

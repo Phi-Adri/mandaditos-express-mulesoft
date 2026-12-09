@@ -21,3 +21,5 @@ VALUES ('tie-3', 'Tienda Don Pepe', 'Carrera 15 # 8-30',
         '[{"dia": "lunes", "apertura": "06:00", "cierre": "20:00"}, {"dia": "sabado", "apertura": "07:00", "cierre": "14:00"}]',
         'abierta')
 ON CONFLICT (id_tienda) DO NOTHING;
+
+

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
-	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
-	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
-http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
 	<sub-flow name="obtener-tiendas-sub-flow" doc:id="da62c73f-3ecf-43f2-a127-08e2905eef7b" >
 		<ee:transform doc:name="vars.ids_tienda" doc:id="4cfacebb-b49d-4cc7-b69d-8957ac348eb1" >
 			<ee:variables >
@@ -41,6 +42,49 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 		<logger level="INFO" doc:name="fin" doc:id="c856fe06-8c68-41f0-bef0-4de4f44f7eea" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /tiendas/" ++ (vars.ids_tienda as String) ++ " | fin 200 | size: " ++ (sizeOf(payload) as String) ++ " | correlacion: " ++ correlationId]' />
 	</sub-flow>
 	<sub-flow name="crear-tienda-sub-flow" doc:id="4892f8a9-9de9-414f-9d54-59635790ba04" >
-		<logger level="INFO" doc:name="Logger" doc:id="bd8ed2ee-29b8-4f6e-a9bd-11538ec78afe" />
+		<logger level="INFO" doc:name="inicio" doc:id="bd8ed2ee-29b8-4f6e-a9bd-11538ec78afe" message='#["POST /tiendas | inicio | correlacion: " ++ correlationId]'/>
+		<choice doc:name="is-empty-any-mandatory-field" doc:id="877eac79-f4c0-4b83-a779-94b4a6dcdce7">
+			<when expression="#[isEmpty(payload.nombre) or isEmpty(payload.direccion) or isEmpty(payload.horario)]">
+				<raise-error doc:name="MDX:SOLICITUD_INVALIDA" doc:id="3e2ce13d-1d2a-4a45-874b-c45b68ebe899" type="MDX:SOLICITUD_INVALIDA" description="Campos nombre, direccion y horario obligatorios." />
+			</when>
+		</choice>
+		<db:insert doc:name="Insert-tienda" doc:id="05494358-ba89-4b5f-8844-2355193a951c" config-ref="Database_Config" autoGenerateKeys="true" target="responseInsert">
+			<db:sql ><![CDATA[INSERT INTO tiendas (id_tienda, nombre, direccion, horario,  id_cadena, id_en_cadena)
+VALUES ('tie-' || nextval('seq_tienda'), :nombre, :direccion, :horario::jsonb,  :id_cadena, :id_en_cadena )]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	nombre: payload.nombre, 
+	direccion: payload.direccion.texto, 
+	horario: write(payload.horario, "application/json"), 
+	id_cadena: (if (payload.id_cadena != null) payload.id_cadena else null),
+	id_en_cadena: (if (payload.id_en_cadena != null) payload.id_en_cadena else null)
+	}]]]></db:input-parameters>
+			<db:auto-generated-keys-column-names >
+				<db:auto-generated-keys-column-name value="id_tienda" />
+			</db:auto-generated-keys-column-names>
+		</db:insert>
+		<ee:transform doc:name="httpStatus 201" doc:id="b484d84b-4063-4937-9405-79801d2fd2f9" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="httpStatus" ><![CDATA[201]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<ee:transform doc:name="Build-obj-tienda" doc:id="3b23feaa-d27e-473d-94e4-6a4bb584b14f" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json skipNullOn="everywhere"
+---
+{
+	id_tienda: vars.responseInsert.generatedKeys.id_tienda,
+	nombre: payload.nombre,
+	direccion: payload.direccion,
+	horario: payload.horario,
+	estado: "cerrada",
+	id_cadena: payload.id_cadena,
+	id_en_cadena:payload.id_en_cadena
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="fin" doc:id="c48f0cb0-2fdc-435e-9890-9162ac6bd73c" message='#["POST /tiendas | fin  | correlacion: " ++ correlationId ++ "httpstatus: " ++ vars.httpstatus ++ "id_tienda creada: "++ payload.id_tienda]'/>
 	</sub-flow>
 </mule>
