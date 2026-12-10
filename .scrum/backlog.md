@@ -162,18 +162,18 @@ Hecha el 2026-12-10: obtener-cadenas-por-id-sub-flow (implementation/cadena.xml)
 
 ### MDX-015 · tiendas-sapi: POST /cadenas
 - Tipo: historia
-- Estado: lista
+- Estado: hecha
 - Puntos: 2
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-10
 - Historia: Como persona de Mandaditos (Postman) quiero registrar una cadena para poder crear después sus sucursales.
 - Criterios de aceptación:
-  - [ ] Con `nombre`, `contacto_tecnico` (`nombre` y `telefono`) y `flujo_traductor`, responde 201 con la cadena y su `id_cadena` con la forma `cad-<número>` (regla 13).
-  - [ ] Si falta alguno de los tres, responde 400 `solicitud-invalida`.
-  - [ ] Hay una colección de Postman con la llamada guardada en el repositorio.
-  - [ ] Hay pruebas MUnit en verde para el 201 y el 400, con la base de datos simulada.
+  - [x] Con `nombre`, `contacto_tecnico` (`nombre` y `telefono`) y `flujo_traductor`, responde 201 con la cadena y su `id_cadena` con la forma `cad-<número>` (regla 13).
+  - [x] Si falta alguno de los tres, responde 400 `solicitud-invalida`.
+  - [x] Hay una colección de Postman con la llamada guardada en el repositorio.
+  - [x] Hay pruebas MUnit en verde para el 201 y el 400, con la base de datos simulada.
 - Notas: Solo la usa una persona con Postman (decisión 51). Estimada contra MDX-012 (más chica: un solo objeto, sin horario). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Contrato (copia de `tiendas-sapi.raml`):
 
   | | |
@@ -185,6 +185,7 @@ Hecha el 2026-12-10: obtener-cadenas-por-id-sub-flow (implementation/cadena.xml)
   | Errores | 400, 401, 404 y 500 con el cuerpo `Error` (`codigo`, `mensaje`, `correlacion`) |
 
   Ejemplo de cuerpo: `{ "nombre": "Farmacias Salud", "contacto_tecnico": { "nombre": "Mesa de ayuda Farmacias Salud", "telefono": "6015550100" }, "flujo_traductor": "traducir-farmacias-salud" }`
+Hecha el 2026-12-10: crear-cadena-sub-flow (implementation/cadena.xml) revisa los tres obligatorios (MDX:SOLICITUD_INVALIDA) e inserta con insert-cadena-sub-flow ('cad-' || nextval('seq_cadena'), contacto en contacto_nombre y contacto_telefono, Target responseInsert). Decisión de ella: un id_cadena en el cuerpo se ignora (igual que id_tienda en POST /tiendas), no da 400. 2 MUnit en verde (crear-cadena-test-suite.xml); prueba manual con cad-104 y con id_cadena en el cuerpo (201, id nuevo). Colección de Postman: postman/mandaditos-express.postman_collection.json (v2.1, sin claves: usan variables del environment).
 
 ### MDX-016 · tiendas-sapi: PATCH /cadenas/{id_cadena}
 - Tipo: historia

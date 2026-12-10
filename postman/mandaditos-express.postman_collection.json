@@ -1,0 +1,271 @@
+{
+  "info": {
+    "_postman_id": "6367b7ce-11d5-4a4e-a93e-0fd11405e0a7",
+    "name": "mandaditos-express",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "45574880"
+  },
+  "item": [
+    {
+      "name": "client_by_id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "client_id",
+            "value": "{{client_id_clientes}}"
+          },
+          {
+            "key": "client_secret",
+            "value": "{{client_secret_clientes}}"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "prueba-001"
+          }
+        ],
+        "url": {
+          "raw": "{{prod_clientes}}/api/v1/clientes/cli-12",
+          "host": [
+            "{{prod_clientes}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "clientes",
+            "cli-12"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "tienda_by_id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "client_id",
+            "value": "{{client_id_clientes}}"
+          },
+          {
+            "key": "client_secret",
+            "value": "{{client_secret_clientes}}"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "prueba-001"
+          }
+        ],
+        "url": {
+          "raw": "{{local_tiendas}}/api/v1/tiendas/tie-2",
+          "host": [
+            "{{local_tiendas}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "tiendas",
+            "tie-2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "cadena_by_id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "client_id",
+            "value": "{{client_id_clientes}}"
+          },
+          {
+            "key": "client_secret",
+            "value": "{{client_secret_clientes}}"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "prueba-001"
+          }
+        ],
+        "url": {
+          "raw": "{{local_tiendas}}/api/v1/cadenas/cad-1",
+          "host": [
+            "{{local_tiendas}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "cadenas",
+            "cad-1"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "tienda_by_id",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "client_id",
+            "value": "{{client_id_clientes}}"
+          },
+          {
+            "key": "client_secret",
+            "value": "{{client_secret_clientes}}"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "prueba-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n        \"nombre\": \"Farmacias Salud Centro\", \r\n        //\"id_tienda\":\"tie-2\",\r\n        \"direccion\": { \"texto\": \"Av. Principal # 20-15\" },\r\n        \"horario\": [ { \"dia\": \"lunes\", \"apertura\": \"08:00\", \"cierre\": \"22:00\"} ]\r\n        //\"horario\": [],\r\n        //\"estado\": \"pausada\"\r\n        //\"id_cadena\": \"cad-1\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{local_tiendas}}/api/v1/tiendas/tie-2",
+          "host": [
+            "{{local_tiendas}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "tiendas",
+            "tie-2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "tienda",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "client_id",
+            "value": "{{client_id_clientes}}"
+          },
+          {
+            "key": "client_secret",
+            "value": "{{client_secret_clientes}}"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "prueba-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n        \"nombre\": \"Panadería La Esquina\",\r\n        \"direccion\":  {\"texto\": \"Calle 10 # 5-20\"},\r\n        \"horario\": [{\r\n           \"dia\": \"lunes\",\r\n            \"apertura\": \"06:00\",\r\n            \"cierre\": \"20:00\"\r\n        }],\r\n        \"id_cadena\": \"cad-1\",\r\n        \"id_en_cadena\": \"SUC-020\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{local_tiendas}}/api/v1/tiendas",
+          "host": [
+            "{{local_tiendas}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "tiendas"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "cadena",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "client_id",
+            "value": "{{client_id_clientes}}"
+          },
+          {
+            "key": "client_secret",
+            "value": "{{client_secret_clientes}}"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "prueba-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    //    \"id_cadena\": \"cad-1\",\r\n    \"nombre\"   :   \"Farmacias Salud 3\",\r\n    \"contacto_tecnico\": {\r\n        \"nombre\":    \"Soporte Farmacias Salud\",\r\n        \"telefono\" : \"6015551234\"\r\n    },\r\n    \"flujo_traductor\" : \"traducir-farmacias-salud\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{local_tiendas}}/api/v1/cadenas",
+          "host": [
+            "{{local_tiendas}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "cadenas"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "tiendas",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "client_id",
+            "value": "{{client_id_clientes}}"
+          },
+          {
+            "key": "client_secret",
+            "value": "{{client_secret_clientes}}"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "prueba-001"
+          }
+        ],
+        "url": {
+          "raw": "{{local_tiendas}}/api/v1/tiendas?ids=tie-1,tie-3,tie-2,tie-4",
+          "host": [
+            "{{local_tiendas}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "tiendas"
+          ],
+          "query": [
+            {
+              "key": "ids",
+              "value": "tie-1,tie-3,tie-2,tie-4"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

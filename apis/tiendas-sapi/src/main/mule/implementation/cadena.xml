@@ -41,39 +41,36 @@ http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/cu
 		<set-payload value="#[payload[0]]" doc:name="cadena"  />
 		<logger level="INFO" doc:name="fin" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /cadenas/" ++ (vars.id_cadena as String) ++ " | fin 200 | flujo_traductor: " ++ (payload.flujo_traductor default "sin traductor") ++ " | correlacion: " ++ correlationId]' />
 	</sub-flow>
-	<!-- [STUDIO:"crear-tienda-sub-flow"]<sub-flow name="crear-tienda-sub-flow"  >
-		<logger level="INFO" doc:name="inicio"  message='#["POST /tiendas | inicio | correlacion: " ++ correlationId&#93;'/>
+	<sub-flow name="crear-cadena-sub-flow"  doc:id="c1494376-0b96-4aaa-bb0d-2b8db323e942">
+		<logger level="INFO" doc:name="inicio"  message='#["POST /cadenas | inicio | correlacion: " ++ correlationId]'/>
 		<choice doc:name="is-empty-any-mandatory-field" >
-			<when expression="#[isEmpty(payload.nombre) or isEmpty(payload.direccion) or isEmpty(payload.horario)&#93;">
-				<raise-error doc:name="MDX:SOLICITUD_INVALIDA"  type="MDX:SOLICITUD_INVALIDA" description="Campos nombre, direccion y horario obligatorios." />
+			<when expression="#[isEmpty(payload.nombre) or isEmpty(payload.contacto_tecnico) or isEmpty(payload.flujo_traductor)]">
+				<raise-error doc:name="MDX:SOLICITUD_INVALIDA"  type="MDX:SOLICITUD_INVALIDA" description="Campos nombre, contacto_tecnico y flujo_traductor obligatorios." />
 			</when>
 		</choice>
-		<flow-ref doc:name="insert-tienda-sub-flow"name="insert-tienda-sub-flow"/>
+		<flow-ref doc:name="insert-cadena-sub-flow" name="insert-cadena-sub-flow" doc:id="0c7b4ca1-5a29-49aa-9c42-dab4c8337f98" />
 		<ee:transform doc:name="httpStatus 201"  >
 			<ee:message >
 			</ee:message>
 			<ee:variables >
-				<ee:set-variable variableName="httpStatus" ><![CDATA[201&#93;&#93;></ee:set-variable>
+				<ee:set-variable variableName="httpStatus" ><![CDATA[201]]></ee:set-variable>
 			</ee:variables>
 		</ee:transform>
-		<ee:transform doc:name="Build-obj-tienda" >
+		<ee:transform doc:name="Build-obj-cadena" >
 			<ee:message >
 				<ee:set-payload ><![CDATA[%dw 2.0
 output application/json skipNullOn="everywhere"
-&#45;&#45;-
+---
 {
-	id_tienda: vars.responseInsert.generatedKeys.id_tienda,
-	nombre: payload.nombre,
-	direccion: payload.direccion,
-	horario: payload.horario,
-	estado: "cerrada",
-	id_cadena: payload.id_cadena,
-	id_en_cadena:payload.id_en_cadena
-}&#93;&#93;></ee:set-payload>
+	id_cadena: vars.responseInsert.generatedKeys.id_cadena,
+    nombre: payload.nombre,
+    contacto_tecnico:payload.contacto_tecnico,
+    flujo_traductor: payload.flujo_traductor
+}]]></ee:set-payload>
 			</ee:message>
 		</ee:transform>
-		<logger level="INFO" doc:name="fin"  message='#[%dw 2.0&#10;output application/java&#10;&#45;&#45;-&#10;"POST /tiendas | fin  | correlacion: " ++ correlationId ++ "httpstatus: " ++ (vars.httpStatus as String) ++ "id_tienda creada: "++ (payload.id_tienda as String)&#93;'/>
-	</sub-flow> [STUDIO] -->
+		<logger level="INFO" doc:name="fin" doc:id="4c2ddad1-da1c-478c-a0ce-a15abe7e982a" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"POST /cadenas | fin 201 | id_cadena creada: " ++ (payload.id_cadena ) ++ " | correlacion: " ++ correlationId]' />
+	</sub-flow>
 	<!-- [STUDIO:"actualizar-tienda-sub-flow"]<sub-flow name="actualizar-tienda-sub-flow"  >
 		<ee:transform doc:name="var id_tienda" >
 			<ee:variables>

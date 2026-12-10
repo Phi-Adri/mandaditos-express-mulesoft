@@ -73,11 +73,11 @@ output application/json
 		<flow-ref doc:name="obtener-tiendas-por-id-sub-flow" doc:id="eedba070-7db2-4809-b304-b6aeef9aff14" name="obtener-tiendas-por-id-sub-flow"/>
     </flow>
     <flow name="post:\cadenas:application\json:tiendas-sapi-config">
-        <ee:transform doc:name="Transform Message">
+        <!-- [STUDIO:"Transform Message"]<ee:transform doc:name="Transform Message">
             <ee:message>
                 <ee:set-payload><![CDATA[%dw 2.0
 output application/json
----
+&#45;&#45;-
 {
   id_cadena: "farmacias-salud",
   nombre: "Farmacias Salud",
@@ -86,9 +86,10 @@ output application/json
     telefono: "6015550100"
   },
   flujo_traductor: "traducir-farmacias-salud"
-} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+} as Object {encoding: "UTF-8", mediaType: "application/json"}&#93;&#93;></ee:set-payload>
             </ee:message>
-        </ee:transform>
+        </ee:transform> [STUDIO] -->
+		<flow-ref doc:name="crear-cadena-sub-flow" doc:id="de772e64-70cf-4c34-809d-f4ed01d67d04" name="crear-cadena-sub-flow"/>
     </flow>
     <flow name="post:\tiendas:application\json:tiendas-sapi-config">
 		<flow-ref doc:name="crear-tienda-sub-flow" doc:id="32ce69af-8d7c-42e3-bf54-c725acd62aa1" name="crear-tienda-sub-flow"/>
