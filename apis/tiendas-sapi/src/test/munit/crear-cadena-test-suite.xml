@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="crear-cadena-test-suite.xml" />
+
+	<!-- Para la prueba que llama a la API por HTTP (pasa por el Listener y el manejador de main).
+		Nombre propio: Studio revisa los nombres globales en todo el proyecto. -->
+	<http:request-config name="Llamar-a-tiendas-sapi-crear-cadena">
+		<http:request-connection host="localhost" port="${http.port}" />
+	</http:request-config>
+
+	<!-- MDX-015 (POST /cadenas). Igual que MDX-012 (POST /tiendas), pero con un solo objeto y sin horario:
+		- El número de cad-<número> sale de la SECUENCIA seq_cadena (01-tablas.sql, empieza en 100):
+		  el INSERT arma 'cad-' || nextval('seq_cadena') y el id vuelve en las llaves generadas.
+		- La tabla guarda el contacto en dos columnas (contacto_nombre, contacto_telefono);
+		  la respuesta lo devuelve como contacto_tecnico { nombre, telefono }.
+		- Si falta nombre, contacto_tecnico o flujo_traductor: Raise Error MDX:SOLICITUD_INVALIDA (rama 400 del global).
+		El INSERT está simulado. Las pruebas lo buscan por processor="db:insert" + doc:name "Insert-cadena":
+		ponle ese doc:name al Insert. Si le pones Target Variable "responseInsert" (como en tiendas),
+		el simulacro devuelve esa VARIABLE, no el payload. -->
+
+	<!-- MDX-015, criterio 1: cadena completa → 201 con la Cadena guardada y su id cad-<número>. -->
+	<munit:test name="cadena-completa-responde-201"
+		description="POST /cadenas devuelve 201 con la Cadena guardada: id cad-100 y contacto_tecnico { nombre, telefono }">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Insert-cadena" processor="db:insert">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-cadena" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseInsert" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: { id_cadena: "cad-100" } }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada POST /cadenas">
+				<munit:payload mediaType="application/json" value='#[output application/json --- {
+						nombre: "Droguerías Vida",
+						contacto_tecnico: { nombre: "Soporte Droguerías Vida", telefono: "6015557788" },
+						flujo_traductor: "traducir-droguerias-vida"
+					}]' />
+			</munit:set-event>
+			<flow-ref doc:name="POST /cadenas" name="post:\cadenas:application\json:tiendas-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 201" expression="#[vars.httpStatus]"
+				is="#[MunitTools::equalTo(201)]"
+				message="POST /cadenas no responde 201 (vars.httpStatus)" />
+			<!-- Valor esperado escrito a mano: lo enviado + el id que puso la base -->
+			<munit-tools:assert-that doc:name="Cuerpo igual al contrato" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					id_cadena: "cad-100",
+					nombre: "Droguerías Vida",
+					contacto_tecnico: { nombre: "Soporte Droguerías Vida", telefono: "6015557788" },
+					flujo_traductor: "traducir-droguerias-vida"
+				})]'
+				message="La cadena creada no sale con la forma del contrato" />
+			<munit-tools:verify-call doc:name="Se llamó una vez al Insert" processor="db:insert" times="1">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-cadena" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-015, criterio 2: si falta nombre, contacto_tecnico o flujo_traductor responde 400 solicitud-invalida
+		y NO guarda nada. Una sola prueba con For Each, como en MDX-012.
+		En el tipo Cadena los tres son opcionales (regla 11), así que APIkit los deja pasar: los revisa el flujo.
+		Se llama por HTTP para que el error pase por el manejador de main y se pueda revisar el cuerpo Error.
+		Si falla, el mensaje muestra el objeto con "campo": así se sabe cuál de los tres no dio 400. -->
+	<munit:test name="falta-un-obligatorio-responde-400-cadena"
+		description="POST /cadenas sin nombre, sin contacto_tecnico o sin flujo_traductor: 400 solicitud-invalida con la correlación, y sin llamar al Insert">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="tiendas-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Insert-cadena" processor="db:insert">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-cadena" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseInsert" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: { id_cadena: "cad-101" } }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<!-- Los tres casos: cada cuerpo es completo salvo el campo que dice "campo" -->
+			<foreach doc:name="Cada campo obligatorio" collection='#[[
+					{ campo: "nombre",
+					  cuerpo: { contacto_tecnico: { nombre: "Soporte", telefono: "6010000000" }, flujo_traductor: "traducir-x" } },
+					{ campo: "contacto_tecnico",
+					  cuerpo: { nombre: "Cadena Sin Contacto", flujo_traductor: "traducir-x" } },
+					{ campo: "flujo_traductor",
+					  cuerpo: { nombre: "Cadena Sin Traductor", contacto_tecnico: { nombre: "Soporte", telefono: "6010000000" } } }
+				]]'>
+				<set-variable doc:name="caso" variableName="caso" value="#[payload]" />
+				<http:request doc:name="POST /api/v1/cadenas sin un campo" method="POST" config-ref="Llamar-a-tiendas-sapi-crear-cadena"
+					path="/api/v1/cadenas" sendCorrelationId="NEVER">
+					<http:body><![CDATA[#[output application/json --- vars.caso.cuerpo]]]></http:body>
+					<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-cadena-sin-" ++ vars.caso.campo, "Content-Type": "application/json" }]]]></http:headers>
+					<http:response-validator>
+						<http:success-status-code-validator values="100..599" />
+					</http:response-validator>
+				</http:request>
+				<!-- Valor esperado escrito a mano para cada vuelta -->
+				<munit-tools:assert-that doc:name="400 solicitud-invalida con la correlación"
+					expression='#[output application/java --- { campo: vars.caso.campo, status: attributes.statusCode, codigo: payload.codigo, correlacion: payload.correlacion }]'
+					is='#[MunitTools::equalTo({ campo: vars.caso.campo, status: 400, codigo: "solicitud-invalida", correlacion: "prueba-cadena-sin-" ++ vars.caso.campo })]'
+					message="Un cuerpo sin un campo obligatorio no responde 400 solicitud-invalida (mira el campo)" />
+			</foreach>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call doc:name="No se llamó al Insert en ninguno de los tres" processor="db:insert" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Insert-cadena" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+</mule>
