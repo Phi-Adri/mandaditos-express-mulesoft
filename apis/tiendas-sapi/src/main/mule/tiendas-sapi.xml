@@ -66,34 +66,7 @@ output application/json
         </ee:transform>
     </flow>
     <flow name="patch:\tiendas\(id_tienda):application\json:tiendas-sapi-config">
-        <ee:transform doc:name="Transform Message">
-            <ee:variables>
-                <ee:set-variable variableName="id_tienda">attributes.uriParams.'id_tienda'</ee:set-variable>
-            </ee:variables>
-        </ee:transform>
-        <ee:transform doc:name="Transform Message">
-            <ee:message>
-                <ee:set-payload><![CDATA[%dw 2.0
-output application/json
----
-{
-  id_tienda: "A",
-  nombre: "Panadería La Esquina",
-  direccion: {
-    id_direccion: "dir-t-A",
-    texto: "Calle 10 # 5-20"
-  },
-  horario: [
-    {
-      dia: "lunes",
-      apertura: "06:00",
-      cierre: "20:00"
-    }
-  ],
-  estado: "pausada"
-} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
-            </ee:message>
-        </ee:transform>
+		<flow-ref doc:name="actualizar-tienda-sub-flow" doc:id="e874993c-393f-4e0b-a6b4-d0a861926d7d" name="actualizar-tienda-sub-flow"/>
     </flow>
     <flow name="get:\tiendas:tiendas-sapi-config">
 		<flow-ref doc:name="obtener-tiendas-sub-flow" doc:id="555f6960-ecca-4369-88ec-b655df81730c" name="obtener-tiendas-sub-flow"/>

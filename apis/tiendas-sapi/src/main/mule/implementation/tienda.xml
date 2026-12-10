@@ -48,7 +48,7 @@ http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/cu
 				<raise-error doc:name="MDX:SOLICITUD_INVALIDA" doc:id="3e2ce13d-1d2a-4a45-874b-c45b68ebe899" type="MDX:SOLICITUD_INVALIDA" description="Campos nombre, direccion y horario obligatorios." />
 			</when>
 		</choice>
-		<flow-ref doc:name="insertar-tienda-sub-flow" doc:id="c3f1a3a8-bcb5-4535-8863-79cdcb0bf427" name="insertar-tienda-sub-flow"/>
+		<flow-ref doc:name="insert-tienda-sub-flow" doc:id="c3f1a3a8-bcb5-4535-8863-79cdcb0bf427" name="insert-tienda-sub-flow"/>
 		<ee:transform doc:name="httpStatus 201" doc:id="b484d84b-4063-4937-9405-79801d2fd2f9" >
 			<ee:message >
 			</ee:message>
@@ -73,5 +73,30 @@ output application/json skipNullOn="everywhere"
 			</ee:message>
 		</ee:transform>
 		<logger level="INFO" doc:name="fin" doc:id="c48f0cb0-2fdc-435e-9890-9162ac6bd73c" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"POST /tiendas | fin  | correlacion: " ++ correlationId ++ "httpstatus: " ++ (vars.httpStatus as String) ++ "id_tienda creada: "++ (payload.id_tienda as String)]'/>
+	</sub-flow>
+	<sub-flow name="actualizar-tienda-sub-flow" doc:id="a9762792-4afa-4f28-a267-6aecaa78882b" >
+		<ee:transform doc:name="var id_tienda" doc:id="026eac46-d610-41e0-954c-bb50549a9de3">
+			<ee:variables>
+				<ee:set-variable variableName="ids_tienda" ><![CDATA[attributes.uriParams.'id_tienda']]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<logger level="INFO" doc:name="inicio" doc:id="eb047d2c-c205-4d50-ab2e-3acd3245afa0" message='#["PATCH /tiendas | inicio | correlacion: " ++ correlationId ++ "id_tienda a actualizar: "++ (vars.ids_tienda as String)]' />
+		<choice doc:name="exists-a-field-does-not-change" doc:id="a53e6577-aac0-4065-9898-b20f40092e17">
+			<when expression="#[!isEmpty(payload.id_tienda) or !isEmpty(payload.id_cadena) or !isEmpty(payload.id_en_cadena)]">
+				<raise-error doc:name="MDX:SOLICITUD_INVALIDA" doc:id="24c3b28b-77cf-4f3a-83f2-c3a46726b293" type="MDX:SOLICITUD_INVALIDA" description="Campos id_tienda, id_cadena, id_en_cadena no deben venir en el cuerpo del mensaje." />
+			</when>
+		</choice>
+		<flow-ref doc:name="update-tienda-sub-flow" doc:id="fc82a4c3-b002-4fd0-bba8-e14626e0447b" name="update-tienda-sub-flow"/>
+		<choice doc:name="is-affectedRows-equal-to-0" doc:id="feb9dee2-e4b6-4750-8a10-392338d2484b" >
+			<when expression="#[vars.responseUpdate.affectedRows == 0]" >
+				<raise-error doc:name="Raise error" doc:id="57e1a485-6386-4975-9238-4fde426c0dba" type="MDX:NO_ENCONTRADO" description="La tienda pedida no existe." />
+			</when>
+			<otherwise >
+				<flow-ref doc:name="select-tiendas-por-ids-sub-flow" doc:id="07c11fcf-2142-4307-a1ff-b5975347f905" name="select-tiendas-por-ids-sub-flow" target="tiendas" />
+				<flow-ref doc:name="build-obj-tienda-sub-flow" doc:id="4a340bad-ae78-4d0c-9b01-d82f00f3701e" name="build-obj-tienda-sub-flow" />
+			</otherwise>
+		</choice>
+		<set-payload value="#[payload[0]]" doc:name="tienda" doc:id="0c5eb10a-e274-4fe5-aa68-7df2f9eeac09" />
+		<logger level="INFO" doc:name="fin" doc:id="b1a417e6-c868-4061-b5f7-5cb0975b8374" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"PATCH /tiendas | fin | 200 | correlacion: " ++ correlationId ++ "id_tienda actualizada: "++ (payload.id_tienda as String)]' />
 	</sub-flow>
 </mule>

@@ -17,7 +17,7 @@ http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/cu
 			<db:sql ><![CDATA[SELECT id_tienda, nombre, estado, direccion, horario::text, id_cadena, id_en_cadena FROM tiendas ]]></db:sql>
 		</db:select>
 	</sub-flow>
-	<sub-flow name="insertar-tienda-sub-flow" doc:id="e7fb255e-a77e-45fc-83fb-b83914b781a2" >
+	<sub-flow name="insert-tienda-sub-flow" doc:id="e7fb255e-a77e-45fc-83fb-b83914b781a2" >
 		<db:insert doc:name="Insert-tienda" doc:id="79e37467-ceb1-40f5-a175-5150719429fa" config-ref="Database_Config" autoGenerateKeys="true" target="responseInsert" >
 			<db:sql ><![CDATA[INSERT INTO tiendas (id_tienda, nombre, direccion, horario,  id_cadena, id_en_cadena)
 VALUES ('tie-' || nextval('seq_tienda'), :nombre, :direccion, :horario::jsonb,  :id_cadena, :id_en_cadena )]]></db:sql>
@@ -32,5 +32,21 @@ VALUES ('tie-' || nextval('seq_tienda'), :nombre, :direccion, :horario::jsonb,  
 				<db:auto-generated-keys-column-name value="id_tienda" />
 			</db:auto-generated-keys-column-names>
 		</db:insert>
+	</sub-flow>
+	<sub-flow name="update-tienda-sub-flow" doc:id="70623b67-8b82-407f-9ca0-70607a41111c" >
+		<db:update doc:name="Update-tienda" doc:id="304c949b-b749-45b5-84f4-4cafae81a6f7" config-ref="Database_Config" target="responseUpdate">
+			<db:sql ><![CDATA[UPDATE tiendas SET nombre    = COALESCE(:nombre, nombre),
+                   direccion = COALESCE(:direccion, direccion),
+                   horario   = COALESCE(:horario::jsonb, horario),
+                   estado    = COALESCE(:estado, estado)
+ WHERE id_tienda = :id_tienda]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id_tienda: vars.ids_tienda,
+	nombre: payload.nombre, 
+	direccion: (if (payload.direccion.texto != null) payload.direccion.texto else null),
+	horario: (if (payload.horario != null) write(payload.horario, "application/json") else null),
+	estado: payload.estado
+	}]]]></db:input-parameters>
+		</db:update>
 	</sub-flow>
 </mule>

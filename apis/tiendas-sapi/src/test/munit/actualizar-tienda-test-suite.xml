@@ -20,8 +20,8 @@
 	<!-- MDX-013 (PATCH /tiendas/{id_tienda}). Diseño (2026-12-10):
 		patch:\tiendas\(id_tienda)... → flow-ref a actualizar-tienda-sub-flow (implementation/tienda.xml), que hace:
 		  1. Choice: si el cuerpo trae id_tienda, id_cadena o id_en_cadena → Raise Error MDX:SOLICITUD_INVALIDA (400).
-		  2. Guarda el id de la ruta en vars.ids_tienda (lo lee el Select que ya existe).
-		  3. flow-ref a un sub-flow de database/db-tiendas.xml con el db:update:
+		  2. Guarda el id de la ruta en vars.ids_tienda (lo leen el Update y el Select que ya existe).
+		  3. flow-ref a update-tienda-sub-flow (database/db-tiendas.xml) con el db:update:
 		       doc:name "Update-tienda", Target Variable "responseUpdate" (en el db:update, como el Insert).
 		       SQL: UPDATE tiendas SET nombre = COALESCE(:nombre, nombre), direccion = COALESCE(:direccion, direccion),
 		            horario = COALESCE(:horario::jsonb, horario), estado = COALESCE(:estado, estado)
@@ -233,7 +233,7 @@
 	<!-- MDX-013, criterio 4: horario vacío ([]) → 400 (mínimo un día, regla 14).
 		Lo rechaza APIkit por el minItems: 1 del tipo Tienda (ya se comprobó en MDX-012 con el POST):
 		el flujo ni se ejecuta, así que no hay que construir nada para esta prueba. -->
-	<munit:test name="horario-vacio-responde-400"
+	<munit:test name="horario-vacio-responde-400-patch"
 		description="PATCH /tiendas/tie-1 con horario [] : 400 solicitud-invalida y sin llamar al Update">
 		<munit:enable-flow-sources>
 			<munit:enable-flow-source value="tiendas-sapi-main" />

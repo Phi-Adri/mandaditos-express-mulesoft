@@ -25,7 +25,7 @@
 		({ affectedRows, generatedKeys: { id_tienda } }): comprobada contra Docker el 2026-12-09 (Debug).
 		El Insert tiene Target Variable "responseInsert": el simulacro devuelve esa VARIABLE, no el
 		payload (igual que en clientes-sapi, MDX-008); así el payload sigue siendo la tienda que llegó.
-		Refactor del 2026-12-10: el Insert vive ahora en insertar-tienda-sub-flow (database/db-tiendas.xml)
+		Refactor del 2026-12-10: el Insert vive ahora en insert-tienda-sub-flow (database/db-tiendas.xml)
 		y crear-tienda-sub-flow lo llama con un flow-ref SIN target. Las pruebas lo siguen encontrando
 		porque lo buscan por processor="db:insert" + doc:name "Insert-tienda", no por el archivo donde
 		está: si se le cambia el doc:name al Insert, hay que cambiarlo aquí también. -->
@@ -230,7 +230,7 @@
 	<!-- MDX-012, criterio 4: horario vacío ([]) responde 400 (mínimo un día, regla 14).
 		Lo rechaza APIkit solo, por el minItems: 1 del tipo Tienda en tiendas.raml: el flujo ni se ejecuta.
 		⚠️ Que APIkit aplique minItems al validar el cuerpo: por verificar con esta misma prueba. -->
-	<munit:test name="horario-vacio-responde-400"
+	<munit:test name="horario-vacio-responde-400-post"
 		description="POST /tiendas con horario [] : 400 con codigo solicitud-invalida y sin llamar al Insert">
 		<munit:enable-flow-sources>
 			<munit:enable-flow-source value="tiendas-sapi-main" />

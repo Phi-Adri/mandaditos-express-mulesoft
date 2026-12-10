@@ -106,22 +106,22 @@
 
 ### MDX-013 · tiendas-sapi: PATCH /tiendas/{id_tienda}
 - Tipo: historia
-- Estado: lista
+- Estado: hecha
 - Puntos: 3
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-10
 - Historia: Como gestionar-tienda-papi quiero cambiar campos de una tienda para editar sus datos y para abrirla, cerrarla o pausarla.
 - Criterios de aceptación:
-  - [ ] `PATCH /tiendas/A` con `{ "estado": "pausada" }` responde 200 con la tienda completa y solo cambia el estado.
-  - [ ] Con `nombre` o `direccion` (solo el `texto`), responde 200 y cambia solo ese campo; se pueden enviar varios campos juntos.
-  - [ ] Con `horario`, la semana enviada reemplaza la anterior: si antes abría de lunes a sábado y se envían solo lunes a viernes, el sábado ya no aparece (regla 14).
-  - [ ] Un `horario` vacío (`[]`) responde 400.
-  - [ ] Si trae `id_cadena`, `id_en_cadena` o `id_tienda`, responde 400 `solicitud-invalida` y no cambia nada.
-  - [ ] Con una tienda que no existe responde 404.
-  - [ ] Hay pruebas MUnit en verde para estado, horario, un 400 y el 404, con la base de datos simulada.
-- Notas: `tiendas-sapi` no revisa reglas: la guarda «no abrir sin productos» (decisión 51f) la hace `gestionar-tienda-papi`. Decisión de ella (2026-11-19): horario = semana completa, mínimo un día. Al cambiar `direccion` se cambia solo el `texto` (la tabla no guarda `id_direccion`; 2026-12-09). Estimada contra MDX-008 (igual: cambio parcial y reemplazo del horario). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Contrato (copia de `tiendas-sapi.raml`):
+  - [x] `PATCH /tiendas/A` con `{ "estado": "pausada" }` responde 200 con la tienda completa y solo cambia el estado.
+  - [x] Con `nombre` o `direccion` (solo el `texto`), responde 200 y cambia solo ese campo; se pueden enviar varios campos juntos.
+  - [x] Con `horario`, la semana enviada reemplaza la anterior: si antes abría de lunes a sábado y se envían solo lunes a viernes, el sábado ya no aparece (regla 14).
+  - [x] Un `horario` vacío (`[]`) responde 400.
+  - [x] Si trae `id_cadena`, `id_en_cadena` o `id_tienda`, responde 400 `solicitud-invalida` y no cambia nada.
+  - [x] Con una tienda que no existe responde 404.
+  - [x] Hay pruebas MUnit en verde para estado, horario, un 400 y el 404, con la base de datos simulada.
+- Notas: `tiendas-sapi` no revisa reglas: la guarda «no abrir sin productos» (decisión 51f) la hace `gestionar-tienda-papi`. Decisión de ella (2026-11-19): horario = semana completa, mínimo un día. Al cambiar `direccion` se cambia solo el `texto` (la tabla no guarda `id_direccion`; 2026-12-09). Estimada contra MDX-008 (igual: cambio parcial y reemplazo del horario). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Hecha el 2026-12-10: UPDATE con COALESCE en update-tienda-sub-flow (Target responseUpdate; horario null de verdad si no viene, para no borrarlo), 404 por affectedRows = 0, lee la tienda con select-tiendas-por-ids-sub-flow; 5 MUnit en verde (actualizar-tienda-test-suite.xml) y prueba manual con tie-2 y tie-6 (404). Mensajes de APIkit en inglés: nota 4 de notas-de-mejora.md. Contrato (copia de `tiendas-sapi.raml`):
 
   | | |
   |---|---|
