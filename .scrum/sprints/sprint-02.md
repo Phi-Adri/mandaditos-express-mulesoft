@@ -15,6 +15,11 @@ Capacidad: 60 bloques (10 días hábiles × 6 bloques en una sola ventana; festi
 - Haré: 3 historias: MDX-012 (POST /tiendas), MDX-013 (PATCH /tiendas/{id_tienda}) y MDX-014 (GET /cadenas/{id_cadena}); 8 puntos.
 - Bloqueos: disponibilidad: sin niñera, empieza tarde (impedimento 1).
 - Bloques: 7-dic: 8 bloques, unos 4 h (de la bitácora de la sesión 37). Sprint: 7 de 25 puntos; quedan 9 días hábiles (9 al 21-dic) y 18 puntos.
+### 2026-12-10
+- Hice (9-dic): MDX-012 (POST /tiendas) hecha, con sus pruebas (5 MUnit nuevas, 12 en la API) y la prueba manual; commit `8f4f53b`. También el refactor de los GET a `implementation/tienda.xml` con una suite MUnit por subflujo (commit `7229b2d`). MDX-013 y MDX-014 no alcanzaron.
+- Haré: 3 historias: MDX-013 (PATCH /tiendas/{id_tienda}), MDX-014 (GET /cadenas/{id_cadena}) y la siguiente de tiendas-sapi.
+- Bloqueos: ninguno nuevo. El impedimento 1 sigue abierto.
+- Bloques: 9-dic: 6 bloques, unos 3 h (de la bitácora de la sesión 38). Sprint: 10 de 25 puntos; quedan 8 días hábiles (10 al 21-dic) y 15 puntos.
 
 ## Impedimentos
 | # | Desde | Qué bloquea | Historia | Acción siguiente | Estado |

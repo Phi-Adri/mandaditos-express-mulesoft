@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="actualizar-tienda-test-suite.xml" />
+
+	<!-- Para las pruebas que llaman a la API por HTTP (pasan por el Listener, APIkit y el manejador de main).
+		Nombre propio: Studio revisa los nombres globales en todo el proyecto. -->
+	<http:request-config name="Llamar-a-tiendas-sapi-actualizar-tienda">
+		<http:request-connection host="localhost" port="${http.port}" />
+	</http:request-config>
+
+	<!-- MDX-013 (PATCH /tiendas/{id_tienda}). Diseño (2026-12-10):
+		patch:\tiendas\(id_tienda)... → flow-ref a actualizar-tienda-sub-flow (implementation/tienda.xml), que hace:
+		  1. Choice: si el cuerpo trae id_tienda, id_cadena o id_en_cadena → Raise Error MDX:SOLICITUD_INVALIDA (400).
+		  2. Guarda el id de la ruta en vars.ids_tienda (lo lee el Select que ya existe).
+		  3. flow-ref a un sub-flow de database/db-tiendas.xml con el db:update:
+		       doc:name "Update-tienda", Target Variable "responseUpdate" (en el db:update, como el Insert).
+		       SQL: UPDATE tiendas SET nombre = COALESCE(:nombre, nombre), direccion = COALESCE(:direccion, direccion),
+		            horario = COALESCE(:horario::jsonb, horario), estado = COALESCE(:estado, estado)
+		            WHERE id_tienda = :id_tienda
+		       (direccion = payload.direccion.texto; horario = write(payload.horario, "application/json") solo si viene)
+		  4. Choice: si vars.responseUpdate.affectedRows == 0 → Raise Error MDX:NO_ENCONTRADO (404).
+		  5. flow-ref select-tiendas-por-ids-sub-flow con target "tiendas" → build-obj-tienda-sub-flow → payload[0].
+		Nombres que las pruebas buscan (si cambian en el flujo, cambiarlos aquí): "Update-tienda",
+		"Select-tiendas-por-ids", la variable "responseUpdate" y el flujo de APIkit del PATCH.
+		Simulacros:
+		  - Update-tienda tiene Target Variable → el simulacro devuelve la VARIABLE responseUpdate.
+		  - Select-tiendas-por-ids se llama con un flow-ref que tiene target → el simulacro devuelve el PAYLOAD
+		    (una fila de la tabla: direccion texto y horario como TEXTO con un JSON adentro).
+		Con la base simulada no se ve qué columnas cambió el UPDATE: «solo cambia ese campo» y «el sábado
+		ya no aparece» los confirma la prueba manual (Postman + Docker). -->
+
+	<!-- MDX-013, criterio 1: { "estado": "pausada" } → 200 con la tienda completa. -->
+	<munit:test name="estado-pausada-responde-200-con-la-tienda"
+		description="PATCH /tiendas/tie-1 con estado pausada devuelve 200 con la Tienda completa y llama una vez al Update">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-tienda (1 fila)" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-tienda" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseUpdate" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: {} }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Simula Select-tiendas-por-ids (pausada)" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[{
+							id_tienda: "tie-1",
+							nombre: "Panadería La Esquina",
+							direccion: "Calle 10 # 5-20",
+							horario: write([ { dia: "lunes", apertura: "06:00", cierre: "20:00" } ], "application/json"),
+							estado: "pausada",
+							id_cadena: null,
+							id_en_cadena: null
+						}]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada PATCH /tiendas/tie-1 (estado)">
+				<munit:payload mediaType="application/json" value='#[output application/json --- { estado: "pausada" }]' />
+				<munit:attributes value='#[{ uriParams: { id_tienda: "tie-1" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="PATCH /tiendas/{id_tienda}" name="patch:\tiendas\(id_tienda):application\json:tiendas-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 200" expression="#[vars.httpStatus default 200]"
+				is="#[MunitTools::equalTo(200)]" message="PATCH /tiendas no responde 200 (vars.httpStatus)" />
+			<!-- Valor esperado escrito a mano: la tienda completa, en la forma del contrato -->
+			<munit-tools:assert-that doc:name="Tienda completa" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					id_tienda: "tie-1",
+					nombre: "Panadería La Esquina",
+					direccion: { texto: "Calle 10 # 5-20" },
+					horario: [ { dia: "lunes", apertura: "06:00", cierre: "20:00" } ],
+					estado: "pausada"
+				})]'
+				message="La tienda actualizada no sale completa con la forma del contrato" />
+			<munit-tools:verify-call doc:name="Update una vez" processor="db:update" times="1">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-tienda" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-013, criterio 3: el horario enviado reemplaza la semana (regla 14).
+		Antes abría de lunes a sábado; se envía de lunes a viernes. La base simulada devuelve ya la semana
+		nueva: la prueba revisa que la respuesta la traiga entera y sin sábado. Otra tienda (tie-2) para que
+		una respuesta fija no pueda pasar las dos pruebas. -->
+	<munit:test name="horario-reemplaza-la-semana"
+		description="PATCH /tiendas/tie-2 con horario de lunes a viernes devuelve 200 con esos 5 días y sin sábado">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-tienda (1 fila)" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-tienda" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseUpdate" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: {} }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Simula Select-tiendas-por-ids (lunes a viernes)" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[{
+							id_tienda: "tie-2",
+							nombre: "Farmacias Salud Centro",
+							direccion: "Carrera 7 # 22-15",
+							horario: write([
+								{ dia: "lunes", apertura: "08:00", cierre: "18:00" },
+								{ dia: "martes", apertura: "08:00", cierre: "18:00" },
+								{ dia: "miercoles", apertura: "08:00", cierre: "18:00" },
+								{ dia: "jueves", apertura: "08:00", cierre: "18:00" },
+								{ dia: "viernes", apertura: "08:00", cierre: "18:00" }
+							], "application/json"),
+							estado: "abierta",
+							id_cadena: "cad-1",
+							id_en_cadena: "SUC-014"
+						}]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada PATCH /tiendas/tie-2 (horario)">
+				<munit:payload mediaType="application/json" value='#[output application/json --- {
+						horario: [
+							{ dia: "lunes", apertura: "08:00", cierre: "18:00" },
+							{ dia: "martes", apertura: "08:00", cierre: "18:00" },
+							{ dia: "miercoles", apertura: "08:00", cierre: "18:00" },
+							{ dia: "jueves", apertura: "08:00", cierre: "18:00" },
+							{ dia: "viernes", apertura: "08:00", cierre: "18:00" }
+						]
+					}]' />
+				<munit:attributes value='#[{ uriParams: { id_tienda: "tie-2" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="PATCH /tiendas/{id_tienda}" name="patch:\tiendas\(id_tienda):application\json:tiendas-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 200" expression="#[vars.httpStatus default 200]"
+				is="#[MunitTools::equalTo(200)]" message="PATCH /tiendas (horario) no responde 200" />
+			<!-- Valor esperado escrito a mano: la semana enviada, sin sábado -->
+			<munit-tools:assert-that doc:name="Semana nueva completa" expression="#[payload.horario]"
+				is='#[MunitTools::equalTo([
+					{ dia: "lunes", apertura: "08:00", cierre: "18:00" },
+					{ dia: "martes", apertura: "08:00", cierre: "18:00" },
+					{ dia: "miercoles", apertura: "08:00", cierre: "18:00" },
+					{ dia: "jueves", apertura: "08:00", cierre: "18:00" },
+					{ dia: "viernes", apertura: "08:00", cierre: "18:00" }
+				])]'
+				message="El horario de la respuesta no es la semana enviada" />
+			<munit-tools:assert-that doc:name="Sin sábado" expression='#[payload.horario.dia contains "sabado"]'
+				is="#[MunitTools::equalTo(false)]" message="El sábado sigue apareciendo" />
+			<munit-tools:assert-that doc:name="Es la tie-2" expression="#[payload.id_tienda]"
+				is='#[MunitTools::equalTo("tie-2")]' message="La respuesta no es la tienda de la ruta" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-013, criterio 5: si el cuerpo trae id_tienda, id_cadena o id_en_cadena → 400 solicitud-invalida
+		y no cambia nada (no se llama al Update).
+		APIkit NO los rechaza: son campos del tipo Tienda (opcionales, regla 11), y additionalProperties: false
+		solo bloquea los campos que no existen en el tipo. Los revisa el Choice del flujo.
+		Una sola prueba con For Each para los tres campos (como en MDX-012). Por HTTP, para pasar por el
+		manejador de main y revisar el cuerpo Error. -->
+	<munit:test name="trae-un-id-responde-400"
+		description="PATCH /tiendas/tie-1 con id_tienda, id_cadena o id_en_cadena: 400 solicitud-invalida con la correlación, y sin llamar al Update">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="tiendas-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-tienda" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-tienda" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseUpdate" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: {} }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<!-- Cada cuerpo trae un cambio válido (nombre) MÁS el campo que no se puede cambiar -->
+			<foreach doc:name="Cada id que no se puede cambiar" collection='#[[
+					{ campo: "id_tienda",    cuerpo: { nombre: "Nuevo nombre", id_tienda: "tie-9" } },
+					{ campo: "id_cadena",    cuerpo: { nombre: "Nuevo nombre", id_cadena: "cad-1" } },
+					{ campo: "id_en_cadena", cuerpo: { nombre: "Nuevo nombre", id_en_cadena: "SUC-099" } }
+				]]'>
+				<set-variable doc:name="caso" variableName="caso" value="#[payload]" />
+				<http:request doc:name="PATCH /api/v1/tiendas/tie-1 con un id" method="PATCH" config-ref="Llamar-a-tiendas-sapi-actualizar-tienda"
+					path="/api/v1/tiendas/tie-1" sendCorrelationId="NEVER">
+					<http:body><![CDATA[#[output application/json --- vars.caso.cuerpo]]]></http:body>
+					<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-con-" ++ vars.caso.campo, "Content-Type": "application/json" }]]]></http:headers>
+					<http:response-validator>
+						<http:success-status-code-validator values="100..599" />
+					</http:response-validator>
+				</http:request>
+				<!-- Valor esperado escrito a mano para cada vuelta; "campo" dice cuál falló -->
+				<munit-tools:assert-that doc:name="400 solicitud-invalida con la correlación"
+					expression='#[output application/java --- { campo: vars.caso.campo, status: attributes.statusCode, codigo: payload.codigo, correlacion: payload.correlacion }]'
+					is='#[MunitTools::equalTo({ campo: vars.caso.campo, status: 400, codigo: "solicitud-invalida", correlacion: "prueba-con-" ++ vars.caso.campo })]'
+					message="Un cuerpo con un id no responde 400 solicitud-invalida (mira el campo)" />
+			</foreach>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call doc:name="No se llamó al Update en ninguno de los tres" processor="db:update" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-tienda" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-013, criterio 4: horario vacío ([]) → 400 (mínimo un día, regla 14).
+		Lo rechaza APIkit por el minItems: 1 del tipo Tienda (ya se comprobó en MDX-012 con el POST):
+		el flujo ni se ejecuta, así que no hay que construir nada para esta prueba. -->
+	<munit:test name="horario-vacio-responde-400"
+		description="PATCH /tiendas/tie-1 con horario [] : 400 solicitud-invalida y sin llamar al Update">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="tiendas-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-tienda" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-tienda" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseUpdate" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: {} }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="PATCH /api/v1/tiendas/tie-1 con horario vacío" method="PATCH" config-ref="Llamar-a-tiendas-sapi-actualizar-tienda"
+				path="/api/v1/tiendas/tie-1" sendCorrelationId="NEVER">
+				<http:body><![CDATA[#[output application/json --- { horario: [] }]]]></http:body>
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-patch-horario-vacio", "Content-Type": "application/json" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 400" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(400)]" message="PATCH con horario vacío no responde 400" />
+			<munit-tools:assert-that doc:name="codigo solicitud-invalida" expression="#[payload.codigo]"
+				is='#[MunitTools::equalTo("solicitud-invalida")]' message="El codigo no es solicitud-invalida" />
+			<munit-tools:verify-call doc:name="No se llamó al Update" processor="db:update" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-tienda" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-013, criterio 6: una tienda que no existe → 404 no-encontrado.
+		El UPDATE no toca ninguna fila (affectedRows 0): el flujo lanza MDX:NO_ENCONTRADO y ya no lee la tienda.
+		Por HTTP, para revisar el cuerpo Error. -->
+	<munit:test name="tienda-inexistente-responde-404"
+		description="PATCH /tiendas/tie-999: el Update no toca filas → 404 no-encontrado con la correlación, sin leer la tienda">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="tiendas-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-tienda (0 filas)" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-tienda" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseUpdate" mediaType="application/java"
+							value='#[{ affectedRows: 0, generatedKeys: {} }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Simula Select-tiendas-por-ids sin filas" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[[]]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="PATCH /api/v1/tiendas/tie-999" method="PATCH" config-ref="Llamar-a-tiendas-sapi-actualizar-tienda"
+				path="/api/v1/tiendas/tie-999" sendCorrelationId="NEVER">
+				<http:body><![CDATA[#[output application/json --- { estado: "pausada" }]]]></http:body>
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-patch-tie-999", "Content-Type": "application/json" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 404" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(404)]" message="PATCH a una tienda inexistente no responde 404" />
+			<munit-tools:assert-that doc:name="codigo no-encontrado" expression="#[payload.codigo]"
+				is='#[MunitTools::equalTo("no-encontrado")]' message="El codigo no es no-encontrado" />
+			<munit-tools:assert-that doc:name="Correlación" expression="#[payload.correlacion]"
+				is='#[MunitTools::equalTo("prueba-patch-tie-999")]' message="El error no trae la correlación recibida" />
+			<munit-tools:verify-call doc:name="No se leyó la tienda" processor="db:select" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-tiendas-por-ids" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+</mule>
