@@ -24,7 +24,11 @@
 		El INSERT está simulado. Forma de la respuesta de db:insert con llaves generadas
 		({ affectedRows, generatedKeys: { id_tienda } }): comprobada contra Docker el 2026-12-09 (Debug).
 		El Insert tiene Target Variable "responseInsert": el simulacro devuelve esa VARIABLE, no el
-		payload (igual que en clientes-sapi, MDX-008); así el payload sigue siendo la tienda que llegó. -->
+		payload (igual que en clientes-sapi, MDX-008); así el payload sigue siendo la tienda que llegó.
+		Refactor del 2026-12-10: el Insert vive ahora en insertar-tienda-sub-flow (database/db-tiendas.xml)
+		y crear-tienda-sub-flow lo llama con un flow-ref SIN target. Las pruebas lo siguen encontrando
+		porque lo buscan por processor="db:insert" + doc:name "Insert-tienda", no por el archivo donde
+		está: si se le cambia el doc:name al Insert, hay que cambiarlo aquí también. -->
 
 	<!-- MDX-012, criterio 1: tienda de barrio → 201, nace cerrada, id_tienda que pone la API,
 		direccion { texto }, sin id_cadena ni id_en_cadena. -->

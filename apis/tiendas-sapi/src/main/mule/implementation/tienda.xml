@@ -48,20 +48,7 @@ http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/cu
 				<raise-error doc:name="MDX:SOLICITUD_INVALIDA" doc:id="3e2ce13d-1d2a-4a45-874b-c45b68ebe899" type="MDX:SOLICITUD_INVALIDA" description="Campos nombre, direccion y horario obligatorios." />
 			</when>
 		</choice>
-		<db:insert doc:name="Insert-tienda" doc:id="05494358-ba89-4b5f-8844-2355193a951c" config-ref="Database_Config" autoGenerateKeys="true" target="responseInsert">
-			<db:sql ><![CDATA[INSERT INTO tiendas (id_tienda, nombre, direccion, horario,  id_cadena, id_en_cadena)
-VALUES ('tie-' || nextval('seq_tienda'), :nombre, :direccion, :horario::jsonb,  :id_cadena, :id_en_cadena )]]></db:sql>
-			<db:input-parameters ><![CDATA[#[{
-	nombre: payload.nombre, 
-	direccion: payload.direccion.texto, 
-	horario: write(payload.horario, "application/json"), 
-	id_cadena: (if (payload.id_cadena != null) payload.id_cadena else null),
-	id_en_cadena: (if (payload.id_en_cadena != null) payload.id_en_cadena else null)
-	}]]]></db:input-parameters>
-			<db:auto-generated-keys-column-names >
-				<db:auto-generated-keys-column-name value="id_tienda" />
-			</db:auto-generated-keys-column-names>
-		</db:insert>
+		<flow-ref doc:name="insertar-tienda-sub-flow" doc:id="c3f1a3a8-bcb5-4535-8863-79cdcb0bf427" name="insertar-tienda-sub-flow"/>
 		<ee:transform doc:name="httpStatus 201" doc:id="b484d84b-4063-4937-9405-79801d2fd2f9" >
 			<ee:message >
 			</ee:message>
@@ -85,6 +72,6 @@ output application/json skipNullOn="everywhere"
 }]]></ee:set-payload>
 			</ee:message>
 		</ee:transform>
-		<logger level="INFO" doc:name="fin" doc:id="c48f0cb0-2fdc-435e-9890-9162ac6bd73c" message='#["POST /tiendas | fin  | correlacion: " ++ correlationId ++ "httpstatus: " ++ vars.httpstatus ++ "id_tienda creada: "++ payload.id_tienda]'/>
+		<logger level="INFO" doc:name="fin" doc:id="c48f0cb0-2fdc-435e-9890-9162ac6bd73c" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"POST /tiendas | fin  | correlacion: " ++ correlationId ++ "httpstatus: " ++ (vars.httpStatus as String) ++ "id_tienda creada: "++ (payload.id_tienda as String)]'/>
 	</sub-flow>
 </mule>
