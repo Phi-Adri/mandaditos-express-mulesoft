@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<!-- [STUDIO:"obtener-tiendas-sub-flow"]<sub-flow name="obtener-tiendas-sub-flow"  >
+		<ee:transform doc:name="vars.ids_tienda" >
+			<ee:variables >
+				<ee:set-variable variableName="ids_tienda" ><![CDATA[attributes.queryParams.'ids' &#93;&#93;></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<logger level="INFO" doc:name="inicio" message='#[%dw 2.0&#10;output application/java&#10;&#45;&#45;-&#10;"GET /tiendas?" ++ (vars.ids_tienda default "todas") ++ " | inicio | correlacion: " ++ correlationId&#93;' />
+		<choice doc:name="Choice"  >
+			<when expression="#[!isEmpty(vars.ids_tienda)&#93;" >
+				<flow-ref doc:name="select-tiendas-por-ids-sub-flow"  name="select-tiendas-por-ids-sub-flow" target="tiendas" />
+				<flow-ref doc:name="build-obj-tienda-sub-flow"  name="build-obj-tienda-sub-flow" />
+			</when>
+			<otherwise >
+				<flow-ref doc:name="select-all-tiendas-sub-flow"  name="select-all-tiendas-sub-flow" target="tiendas" />
+				<flow-ref doc:name="build-obj-tienda-sub-flow"  name="build-obj-tienda-sub-flow" />
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="fin"  message='#[%dw 2.0&#10;output application/java&#10;&#45;&#45;-&#10;"GET /tiendas?" ++ (vars.ids_tienda default "todas") ++ " | fin 200 | size: " ++ (sizeOf(payload) as String) ++ " | correlacion: " ++ correlationId&#93;' />
+	</sub-flow> [STUDIO] -->
+	<sub-flow name="obtener-cadenas-por-id-sub-flow" >
+		<logger level="INFO" doc:name="inicio"  message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /cadenas/" ++ attributes.uriParams.id_cadena ++ " | inicio | correlacion: " ++ correlationId]' />
+		<ee:transform doc:name="var id_cadena" >
+			<ee:variables >
+				<ee:set-variable variableName="id_cadena" ><![CDATA[attributes.uriParams.'id_cadena' ]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="select-cadenas-por-ids-sub-flow"  name="select-cadenas-por-ids-sub-flow" target="cadena" />
+		<choice doc:name="is_empty_vars.cadenas"  >
+			<when expression="#[isEmpty(vars.cadena)]" >
+				<raise-error doc:name="Raise error" type="MDX:NO_ENCONTRADO" description="La cadena pedida no existe." />
+			</when>
+		</choice>
+		<flow-ref doc:name="build-obj-cadena-sub-flow"  name="build-obj-cadena-sub-flow"/>
+		<set-payload value="#[payload[0]]" doc:name="cadena"  />
+		<logger level="INFO" doc:name="fin" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /cadenas/" ++ (vars.id_cadena as String) ++ " | fin 200 | flujo_traductor: " ++ (payload.flujo_traductor default "sin traductor") ++ " | correlacion: " ++ correlationId]' />
+	</sub-flow>
+	<!-- [STUDIO:"crear-tienda-sub-flow"]<sub-flow name="crear-tienda-sub-flow"  >
+		<logger level="INFO" doc:name="inicio"  message='#["POST /tiendas | inicio | correlacion: " ++ correlationId&#93;'/>
+		<choice doc:name="is-empty-any-mandatory-field" >
+			<when expression="#[isEmpty(payload.nombre) or isEmpty(payload.direccion) or isEmpty(payload.horario)&#93;">
+				<raise-error doc:name="MDX:SOLICITUD_INVALIDA"  type="MDX:SOLICITUD_INVALIDA" description="Campos nombre, direccion y horario obligatorios." />
+			</when>
+		</choice>
+		<flow-ref doc:name="insert-tienda-sub-flow"name="insert-tienda-sub-flow"/>
+		<ee:transform doc:name="httpStatus 201"  >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="httpStatus" ><![CDATA[201&#93;&#93;></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<ee:transform doc:name="Build-obj-tienda" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json skipNullOn="everywhere"
+&#45;&#45;-
+{
+	id_tienda: vars.responseInsert.generatedKeys.id_tienda,
+	nombre: payload.nombre,
+	direccion: payload.direccion,
+	horario: payload.horario,
+	estado: "cerrada",
+	id_cadena: payload.id_cadena,
+	id_en_cadena:payload.id_en_cadena
+}&#93;&#93;></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="fin"  message='#[%dw 2.0&#10;output application/java&#10;&#45;&#45;-&#10;"POST /tiendas | fin  | correlacion: " ++ correlationId ++ "httpstatus: " ++ (vars.httpStatus as String) ++ "id_tienda creada: "++ (payload.id_tienda as String)&#93;'/>
+	</sub-flow> [STUDIO] -->
+	<!-- [STUDIO:"actualizar-tienda-sub-flow"]<sub-flow name="actualizar-tienda-sub-flow"  >
+		<ee:transform doc:name="var id_tienda" >
+			<ee:variables>
+				<ee:set-variable variableName="ids_tienda" ><![CDATA[attributes.uriParams.'id_tienda'&#93;&#93;></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<logger level="INFO" doc:name="inicio"  message='#["PATCH /tiendas | inicio | correlacion: " ++ correlationId ++ "id_tienda a actualizar: "++ (vars.ids_tienda as String)&#93;' />
+		<choice doc:name="exists-a-field-does-not-change" >
+			<when expression="#[!isEmpty(payload.id_tienda) or !isEmpty(payload.id_cadena) or !isEmpty(payload.id_en_cadena)&#93;">
+				<raise-error doc:name="MDX:SOLICITUD_INVALIDA"  type="MDX:SOLICITUD_INVALIDA" description="Campos id_tienda, id_cadena, id_en_cadena no deben venir en el cuerpo del mensaje." />
+			</when>
+		</choice>
+		<flow-ref doc:name="update-tienda-sub-flow"  name="update-tienda-sub-flow"/>
+		<choice doc:name="is-affectedRows-equal-to-0"  >
+			<when expression="#[vars.responseUpdate.affectedRows == 0&#93;" >
+				<raise-error doc:name="Raise error" type="MDX:NO_ENCONTRADO" description="La tienda pedida no existe." />
+			</when>
+			<otherwise >
+				<flow-ref doc:name="select-tiendas-por-ids-sub-flow"  name="select-tiendas-por-ids-sub-flow" target="tiendas" />
+				<flow-ref doc:name="build-obj-tienda-sub-flow" name="build-obj-tienda-sub-flow" />
+			</otherwise>
+		</choice>
+		<set-payload value="#[payload[0&#93;&#93;" doc:name="tienda"  />
+		<logger level="INFO" doc:name="fin" message='#[%dw 2.0&#10;output application/java&#10;&#45;&#45;-&#10;"PATCH /tiendas | fin | 200 | correlacion: " ++ correlationId ++ "id_tienda actualizada: "++ (payload.id_tienda as String)&#93;' />
+	</sub-flow> [STUDIO] -->
+</mule>

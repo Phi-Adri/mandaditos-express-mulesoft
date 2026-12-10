@@ -19,4 +19,22 @@ vars.tiendas map (item,idx) -> (
 			</ee:message>
 		</ee:transform>
 	</sub-flow>
+	<sub-flow name="build-obj-cadena-sub-flow" doc:id="9fdeabe9-eb52-4624-919d-fedf0e44c3cc" >
+		<ee:transform doc:name="build_obj_cadena" doc:id="5b38f83e-4227-43f6-80c8-99078cbd9cbb" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json skipNullOn="everywhere"
+---
+vars.cadena map {
+    id_cadena: $.id_cadena,
+    nombre: $.nombre,
+    contacto_tecnico: {
+        nombre: $.contacto_nombre,
+        telefono: $.contacto_telefono
+    },
+    flujo_traductor: $.flujo_traductor
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</sub-flow>
 </mule>

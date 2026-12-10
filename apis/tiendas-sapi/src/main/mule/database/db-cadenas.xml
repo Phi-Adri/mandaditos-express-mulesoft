@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<sub-flow name="select-cadenas-por-ids-sub-flow"  >
+		<db:select doc:name="Select-cadena-por-id" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT * FROM cadenas WHERE id_cadena = :id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+    id: vars.id_cadena
+}]]]></db:input-parameters>
+		</db:select>
+	</sub-flow>
+	<sub-flow name="select-all-cadenas-sub-flow" >
+		<db:select doc:name="Select-todas-las-tiendas" config-ref="Database_Config" >
+			<db:sql ><![CDATA[SELECT id_tienda, nombre, estado, direccion, horario::text, id_cadena, id_en_cadena FROM tiendas ]]></db:sql>
+		</db:select>
+	</sub-flow>
+	<sub-flow name="insert-cadena-sub-flow"  >
+		<db:insert doc:name="Insert-tienda"  config-ref="Database_Config" autoGenerateKeys="true" target="responseInsert" >
+			<db:sql ><![CDATA[INSERT INTO tiendas (id_tienda, nombre, direccion, horario,  id_cadena, id_en_cadena)
+VALUES ('tie-' || nextval('seq_tienda'), :nombre, :direccion, :horario::jsonb,  :id_cadena, :id_en_cadena )]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	nombre: payload.nombre, 
+	direccion: payload.direccion.texto, 
+	horario: write(payload.horario, "application/json"), 
+	id_cadena: (if (payload.id_cadena != null) payload.id_cadena else null),
+	id_en_cadena: (if (payload.id_en_cadena != null) payload.id_en_cadena else null)
+	}]]]></db:input-parameters>
+			<db:auto-generated-keys-column-names >
+				<db:auto-generated-keys-column-name value="id_tienda" />
+			</db:auto-generated-keys-column-names>
+		</db:insert>
+	</sub-flow>
+	<sub-flow name="update-cadena-sub-flow"  >
+		<db:update doc:name="Update-tienda"  config-ref="Database_Config" target="responseUpdate">
+			<db:sql ><![CDATA[UPDATE tiendas SET nombre    = COALESCE(:nombre, nombre),
+                   direccion = COALESCE(:direccion, direccion),
+                   horario   = COALESCE(:horario::jsonb, horario),
+                   estado    = COALESCE(:estado, estado)
+ WHERE id_tienda = :id_tienda]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id_tienda: vars.ids_tienda,
+	nombre: payload.nombre, 
+	direccion: (if (payload.direccion.texto != null) payload.direccion.texto else null),
+	horario: (if (payload.horario != null) write(payload.horario, "application/json") else null),
+	estado: payload.estado
+	}]]]></db:input-parameters>
+		</db:update>
+	</sub-flow>
+</mule>

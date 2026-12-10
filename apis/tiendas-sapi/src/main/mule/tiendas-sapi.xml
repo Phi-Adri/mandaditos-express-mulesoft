@@ -44,11 +44,6 @@ output application/json
     </flow>
     <flow name="patch:\cadenas\(id_cadena):application\json:tiendas-sapi-config">
         <ee:transform doc:name="Transform Message">
-            <ee:variables>
-                <ee:set-variable variableName="id_cadena">attributes.uriParams.'id_cadena'</ee:set-variable>
-            </ee:variables>
-        </ee:transform>
-        <ee:transform doc:name="Transform Message">
             <ee:message>
                 <ee:set-payload><![CDATA[%dw 2.0
 output application/json
@@ -72,27 +67,7 @@ output application/json
 		<flow-ref doc:name="obtener-tiendas-sub-flow" doc:id="555f6960-ecca-4369-88ec-b655df81730c" name="obtener-tiendas-sub-flow"/>
     </flow>
     <flow name="get:\cadenas\(id_cadena):tiendas-sapi-config">
-        <ee:transform doc:name="Transform Message">
-            <ee:variables>
-                <ee:set-variable variableName="id_cadena">attributes.uriParams.'id_cadena'</ee:set-variable>
-            </ee:variables>
-        </ee:transform>
-        <ee:transform doc:name="Transform Message">
-            <ee:message>
-                <ee:set-payload><![CDATA[%dw 2.0
-output application/json
----
-{
-  id_cadena: "farmacias-salud",
-  nombre: "Farmacias Salud",
-  contacto_tecnico: {
-    nombre: "Mesa de ayuda Farmacias Salud",
-    telefono: "6015550100"
-  },
-  flujo_traductor: "traducir-farmacias-salud"
-} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
-            </ee:message>
-        </ee:transform>
+		<flow-ref doc:name="obtener-cadenas-por-id-sub-flow" doc:id="c1272ef7-6242-4f9a-adc3-5359306d9fe9" name="obtener-cadenas-por-id-sub-flow" />
     </flow>
     <flow name="get:\tiendas\(id_tienda):tiendas-sapi-config">
 		<flow-ref doc:name="obtener-tiendas-por-id-sub-flow" doc:id="eedba070-7db2-4809-b304-b6aeef9aff14" name="obtener-tiendas-por-id-sub-flow"/>

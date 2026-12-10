@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="obtener-cadena-por-id-test-suite.xml" />
+
+	<!-- Para las pruebas que llaman a la API por HTTP (pasan por el Listener, APIkit y el manejador de main).
+		Nombre propio: Studio revisa los nombres globales en todo el proyecto. -->
+	<http:request-config name="Llamar-a-tiendas-sapi-obtener-cadena-por-id">
+		<http:request-connection host="localhost" port="${http.port}" />
+	</http:request-config>
+
+	<!-- MDX-014 (GET /cadenas/{id_cadena}). Diseño propuesto (2026-12-10), igual al de GET /tiendas/{id_tienda}:
+		get:\cadenas\(id_cadena)... → flow-ref a obtener-cadena-por-id-sub-flow (implementation), que hace:
+		  1. Logger inicio y guarda el id de la ruta en una variable.
+		  2. flow-ref con target "cadenas" a un sub-flow de database/db-tiendas.xml con el db:select:
+		       doc:name "Select-cadena-por-id", SIN Target Variable (el target va en el flow-ref, como en los GET de tiendas).
+		       SQL: SELECT id_cadena, nombre, contacto_nombre, contacto_telefono, flujo_traductor
+		            FROM cadenas WHERE id_cadena = :id_cadena
+		  3. Choice: si vars.cadenas está vacío → Raise Error MDX:NO_ENCONTRADO (404).
+		  4. Transform: arma la Cadena del contrato. Ojo: la tabla guarda el contacto en DOS columnas
+		     (contacto_nombre, contacto_telefono) y el contrato lo pide como objeto contacto_tecnico { nombre, telefono }.
+		  5. Logger fin.
+		Nombres que las pruebas buscan (si cambian en el flujo, cambiarlos aquí): "Select-cadena-por-id"
+		y el flujo de APIkit del GET.
+		Simulacro: el Select se llama con un flow-ref que tiene target → el simulacro devuelve el PAYLOAD
+		(una lista de filas de la tabla cadenas, db/tiendas/01-tablas.sql).
+		Los ids siguen la regla 13 (cad-1), no el ejemplo ilustrativo del RAML (farmacias-salud). -->
+
+	<!-- MDX-014, criterio 1: la cadena existe → 200 con nombre, contacto_tecnico y flujo_traductor.
+		Valores de los datos de prueba (db/tiendas/02-datos-prueba.sql). -->
+	<munit:test name="cadena-existente-responde-200"
+		description="GET /cadenas/cad-1 devuelve la Cadena con contacto_tecnico como objeto { nombre, telefono }">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-cadena-por-id" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-cadena-por-id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[{
+							id_cadena: "cad-1",
+							nombre: "Farmacias Salud",
+							contacto_nombre: "Soporte Farmacias Salud",
+							contacto_telefono: "6015551234",
+							flujo_traductor: "traducir-farmacias-salud"
+						}]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada GET /cadenas/cad-1">
+				<munit:attributes value='#[{ uriParams: { id_cadena: "cad-1" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="GET /cadenas/{id_cadena}" name="get:\cadenas\(id_cadena):tiendas-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 200" expression="#[vars.httpStatus default 200]"
+				is="#[MunitTools::equalTo(200)]" message="GET /cadenas no responde 200 (vars.httpStatus)" />
+			<!-- Valor esperado escrito a mano: la fila de la tabla con el contacto como objeto -->
+			<munit-tools:assert-that doc:name="Cuerpo igual al contrato" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					id_cadena: "cad-1",
+					nombre: "Farmacias Salud",
+					contacto_tecnico: {
+						nombre: "Soporte Farmacias Salud",
+						telefono: "6015551234"
+					},
+					flujo_traductor: "traducir-farmacias-salud"
+				})]'
+				message="La cadena no sale con la forma del contrato" />
+			<munit-tools:verify-call doc:name="Select una vez" processor="db:select" times="1">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-cadena-por-id" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-014, criterio 2: la cadena no existe → 404 no-encontrado.
+		Por HTTP, para que el error pase por el manejador de main y se pueda revisar el cuerpo Error. -->
+	<munit:test name="cadena-inexistente-responde-404"
+		description="GET /cadenas/cad-999 no está en la base: 404 con codigo no-encontrado y la correlación">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="tiendas-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-cadena-por-id sin filas" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-cadena-por-id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[[]]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="GET /api/v1/cadenas/cad-999" method="GET" config-ref="Llamar-a-tiendas-sapi-obtener-cadena-por-id"
+				path="/api/v1/cadenas/cad-999" sendCorrelationId="NEVER">
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-cad-999" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 404" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(404)]" message="La cadena inexistente no responde 404" />
+			<munit-tools:assert-that doc:name="codigo no-encontrado" expression="#[payload.codigo]"
+				is='#[MunitTools::equalTo("no-encontrado")]' message="El codigo no es no-encontrado" />
+			<munit-tools:assert-that doc:name="Correlación" expression="#[payload.correlacion]"
+				is='#[MunitTools::equalTo("prueba-cad-999")]' message="El error no trae la correlación recibida" />
+		</munit:validation>
+	</munit:test>
+</mule>

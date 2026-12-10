@@ -136,17 +136,17 @@
 
 ### MDX-014 · tiendas-sapi: GET /cadenas/{id_cadena}
 - Tipo: historia
-- Estado: lista
+- Estado: hecha
 - Puntos: 2
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-10
 - Historia: Como gestionar-pedido-papi quiero leer en vivo los datos de la cadena para saber qué traductor y contacto usar en el aviso (decisión 46).
 - Criterios de aceptación:
-  - [ ] `GET /cadenas/farmacias-salud` responde 200 con `nombre`, `contacto_tecnico` y `flujo_traductor`, en la forma del ejemplo.
-  - [ ] `GET /cadenas/no-existe` responde 404 con `codigo: no-encontrado`.
-  - [ ] Hay pruebas MUnit en verde para el 200 y el 404, con la base de datos simulada.
+  - [x] `GET /cadenas/farmacias-salud` responde 200 con `nombre`, `contacto_tecnico` y `flujo_traductor`, en la forma del ejemplo.
+  - [x] `GET /cadenas/no-existe` responde 404 con `codigo: no-encontrado`.
+  - [x] Hay pruebas MUnit en verde para el 200 y el 404, con la base de datos simulada.
 - Notas: Estimada contra MDX-011 (igual). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Contrato (copia de `tiendas-sapi.raml`):
 
   | | |
@@ -158,6 +158,7 @@
   | Errores | 400, 401, 404 y 500 con el cuerpo `Error` (`codigo`, `mensaje`, `correlacion`) |
 
   Ejemplo 200: ver `../contratos/raml/comun/ejemplos/cadena.raml`.
+Hecha el 2026-12-10: obtener-cadenas-por-id-sub-flow (implementation/cadena.xml) lee con select-cadenas-por-ids-sub-flow (target cadena), 404 con MDX:NO_ENCONTRADO si no hay fila y arma la Cadena en build-obj-cadena-sub-flow (contacto_nombre y contacto_telefono → contacto_tecnico); 2 MUnit en verde (obtener-cadena-por-id-test-suite.xml) y prueba manual con cad-1 (200) y tie-2 (404). PATCH /cadenas sigue con el esqueleto hasta MDX-016.
 
 ### MDX-015 · tiendas-sapi: POST /cadenas
 - Tipo: historia
