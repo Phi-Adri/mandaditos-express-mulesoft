@@ -189,19 +189,19 @@ Hecha el 2026-12-10: crear-cadena-sub-flow (implementation/cadena.xml) revisa lo
 
 ### MDX-016 · tiendas-sapi: PATCH /cadenas/{id_cadena}
 - Tipo: historia
-- Estado: lista
+- Estado: hecha
 - Puntos: 2
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-11
 - Historia: Como persona de Mandaditos (Postman) quiero editar una cadena para mantener al día su contacto y traductor.
 - Criterios de aceptación:
-  - [ ] `PATCH /cadenas/farmacias-salud` con un `contacto_tecnico` nuevo responde 200 con la cadena completa y solo cambia el contacto.
-  - [ ] Si trae `id_cadena`, responde 400 y no cambia nada.
-  - [ ] Con una cadena que no existe responde 404.
-  - [ ] La llamada está en la colección de Postman de MDX-015.
-  - [ ] Hay pruebas MUnit en verde para el 200, el 400 y el 404, con la base de datos simulada.
+  - [x] `PATCH /cadenas/farmacias-salud` con un `contacto_tecnico` nuevo responde 200 con la cadena completa y solo cambia el contacto.
+  - [x] Si trae `id_cadena`, responde 400 y no cambia nada.
+  - [x] Con una cadena que no existe responde 404.
+  - [x] La llamada está en la colección de Postman de MDX-015.
+  - [x] Hay pruebas MUnit en verde para el 200, el 400 y el 404, con la base de datos simulada.
 - Notas: Solo Postman (decisión 51). Estimada contra MDX-013 (más chica: sin horario). Depende de MDX-009. RAML: `../contratos/raml/system/tiendas-sapi/tiendas-sapi.raml`; tipos en `../contratos/raml/comun/tipos/tiendas.raml`. Refinada el 2026-11-19. Contrato (copia de `tiendas-sapi.raml`):
 
   | | |
@@ -214,6 +214,8 @@ Hecha el 2026-12-10: crear-cadena-sub-flow (implementation/cadena.xml) revisa lo
   | Errores | 400, 401, 404 y 500 con el cuerpo `Error` (`codigo`, `mensaje`, `correlacion`) |
 
   Ejemplo de cuerpo: `{ "contacto_tecnico": { "nombre": "Mesa de ayuda Farmacias Salud", "telefono": "6015550199" } }`
+
+Hecha el 2026-12-11: actualizar-cadena-sub-flow (implementation/cadena.xml) rechaza id_cadena en el cuerpo (MDX:SOLICITUD_INVALIDA), actualiza con update-cadena-sub-flow (UPDATE cadenas con COALESCE; isEmpty → null, el contacto va en contacto_nombre y contacto_telefono; Target responseUpdate), 404 con MDX:NO_ENCONTRADO si affectedRows = 0 y devuelve la cadena con select-cadenas-por-ids-sub-flow + build-obj-cadena-sub-flow. 3 MUnit en verde (actualizar-cadena-test-suite.xml); el id del criterio pasó a cad-1 (regla 13). Prueba manual con cad-102: solo contacto_tecnico → nombre y flujo_traductor sin cambios. Mismo isEmpty → null aplicado a PATCH /tiendas (db-tiendas.xml): un "nombre": "" ya no se guarda. Llamada PATCH en la colección de Postman.
 
 ### MDX-017 · catalogo-sapi: crear el proyecto desde Exchange y su base de datos
 - Tipo: tarea

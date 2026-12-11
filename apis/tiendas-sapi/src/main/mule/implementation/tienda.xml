@@ -80,7 +80,7 @@ output application/json skipNullOn="everywhere"
 				<ee:set-variable variableName="ids_tienda" ><![CDATA[attributes.uriParams.'id_tienda']]></ee:set-variable>
 			</ee:variables>
 		</ee:transform>
-		<logger level="INFO" doc:name="inicio" doc:id="eb047d2c-c205-4d50-ab2e-3acd3245afa0" message='#["PATCH /tiendas | inicio | correlacion: " ++ correlationId ++ "id_tienda a actualizar: "++ (vars.ids_tienda as String)]' />
+		<logger level="INFO" doc:name="inicio" doc:id="eb047d2c-c205-4d50-ab2e-3acd3245afa0" message='#["PATCH /tiendas | inicio | correlacion: " ++ correlationId ++ " | id_tienda a actualizar: "++ (vars.ids_tienda as String)]' />
 		<choice doc:name="exists-a-field-does-not-change" doc:id="a53e6577-aac0-4065-9898-b20f40092e17">
 			<when expression="#[!isEmpty(payload.id_tienda) or !isEmpty(payload.id_cadena) or !isEmpty(payload.id_en_cadena)]">
 				<raise-error doc:name="MDX:SOLICITUD_INVALIDA" doc:id="24c3b28b-77cf-4f3a-83f2-c3a46726b293" type="MDX:SOLICITUD_INVALIDA" description="Campos id_tienda, id_cadena, id_en_cadena no deben venir en el cuerpo del mensaje." />
@@ -97,6 +97,6 @@ output application/json skipNullOn="everywhere"
 			</otherwise>
 		</choice>
 		<set-payload value="#[payload[0]]" doc:name="tienda" doc:id="0c5eb10a-e274-4fe5-aa68-7df2f9eeac09" />
-		<logger level="INFO" doc:name="fin" doc:id="b1a417e6-c868-4061-b5f7-5cb0975b8374" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"PATCH /tiendas | fin | 200 | correlacion: " ++ correlationId ++ "id_tienda actualizada: "++ (payload.id_tienda as String)]' />
+		<logger level="INFO" doc:name="fin" doc:id="b1a417e6-c868-4061-b5f7-5cb0975b8374" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"PATCH /tiendas | fin | 200 | correlacion: " ++ correlationId ++ " | id_tienda actualizada: "++ (payload.id_tienda as String)]' />
 	</sub-flow>
 </mule>

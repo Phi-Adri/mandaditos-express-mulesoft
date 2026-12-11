@@ -230,6 +230,48 @@
       "response": []
     },
     {
+      "name": "cadena",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "client_id",
+            "value": "{{client_id_clientes}}"
+          },
+          {
+            "key": "client_secret",
+            "value": "{{client_secret_clientes}}"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "prueba-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    //    \"id_cadena\": \"cad-1\",\r\n    \"nombre\"   :   \"Farmacias Salud 3x\",\r\n    //\"nombre\"   :   \"\",\r\n    \"contacto_tecnico\": {\r\n        \"nombre\":    \"Soporte Farmacias Salud\",\r\n        // \"nombre\":    \"\",\r\n        \"telefono\" : \"6015551234\"\r\n    },\r\n    \"flujo_traductor\" : \"traducir-farmacias-salud xx\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{local_tiendas}}/api/v1/cadenas/cad-102",
+          "host": [
+            "{{local_tiendas}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "cadenas",
+            "cad-102"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
       "name": "tiendas",
       "request": {
         "method": "GET",

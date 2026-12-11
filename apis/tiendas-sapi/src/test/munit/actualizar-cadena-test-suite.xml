@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="actualizar-cadena-test-suite.xml" />
+
+	<!-- Para las pruebas que llaman a la API por HTTP (pasan por el Listener, APIkit y el manejador de main).
+		Nombre propio: Studio revisa los nombres globales en todo el proyecto. -->
+	<http:request-config name="Llamar-a-tiendas-sapi-actualizar-cadena">
+		<http:request-connection host="localhost" port="${http.port}" />
+	</http:request-config>
+
+	<!-- MDX-016 (PATCH /cadenas/{id_cadena}). Igual que MDX-013 (PATCH /tiendas), pero sin horario:
+		  1. Choice: si el cuerpo trae id_cadena → Raise Error MDX:SOLICITUD_INVALIDA (400).
+		  2. El id de la ruta en vars.id_cadena (lo leen el Update y el Select del GET, que ya existe).
+		  3. db:update con doc:name "Update-cadena" y Target Variable "responseUpdate".
+		     Solo cambia lo que viene (COALESCE). Si viene contacto_tecnico, APIkit exige nombre y telefono
+		     (el tipo Contacto no tiene campos opcionales).
+		  4. Si vars.responseUpdate.affectedRows == 0 → Raise Error MDX:NO_ENCONTRADO (404).
+		  5. Lee la cadena con select-cadenas-por-ids-sub-flow (target "cadena") → build-obj-cadena-sub-flow → payload[0].
+		Nombres que las pruebas buscan: "Update-cadena", "Select-cadena-por-id", la variable "responseUpdate"
+		y el flujo de APIkit del PATCH.
+		Simulacros:
+		  - Update-cadena tiene Target Variable → el simulacro devuelve la VARIABLE responseUpdate.
+		  - Select-cadena-por-id se llama con un flow-ref que tiene target → el simulacro devuelve el PAYLOAD
+		    (una fila de la tabla, con el contacto en dos columnas).
+		El id del criterio («farmacias-salud») se cambió por cad-1 (regla 13).
+		Con la base simulada no se ve qué columnas cambió el UPDATE: «solo cambia el contacto» lo confirma
+		la prueba manual (Postman + Docker). -->
+
+	<!-- MDX-016, criterio 1: contacto_tecnico nuevo → 200 con la cadena completa. -->
+	<munit:test name="contacto-nuevo-responde-200-con-la-cadena"
+		description="PATCH /cadenas/cad-1 con contacto_tecnico nuevo devuelve 200 con la Cadena completa y llama una vez al Update">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-cadena (1 fila)" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-cadena" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseUpdate" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: {} }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Simula Select-cadena-por-id (contacto nuevo)" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-cadena-por-id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[{
+							id_cadena: "cad-1",
+							nombre: "Farmacias Salud",
+							contacto_nombre: "Mesa de ayuda Farmacias Salud",
+							contacto_telefono: "6015550199",
+							flujo_traductor: "traducir-farmacias-salud"
+						}]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada PATCH /cadenas/cad-1 (contacto)">
+				<munit:payload mediaType="application/json" value='#[output application/json --- {
+						contacto_tecnico: { nombre: "Mesa de ayuda Farmacias Salud", telefono: "6015550199" }
+					}]' />
+				<munit:attributes value='#[{ uriParams: { id_cadena: "cad-1" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="PATCH /cadenas/{id_cadena}" name="patch:\cadenas\(id_cadena):application\json:tiendas-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 200" expression="#[vars.httpStatus default 200]"
+				is="#[MunitTools::equalTo(200)]"
+				message="PATCH /cadenas no responde 200 (vars.httpStatus)" />
+			<!-- Valor esperado escrito a mano: la cadena completa con el contacto nuevo -->
+			<munit-tools:assert-that doc:name="Cuerpo igual al contrato" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					id_cadena: "cad-1",
+					nombre: "Farmacias Salud",
+					contacto_tecnico: { nombre: "Mesa de ayuda Farmacias Salud", telefono: "6015550199" },
+					flujo_traductor: "traducir-farmacias-salud"
+				})]'
+				message="La cadena actualizada no sale completa con la forma del contrato" />
+			<munit-tools:verify-call doc:name="Se llamó una vez al Update" processor="db:update" times="1">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-cadena" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-016, criterio 2: si el cuerpo trae id_cadena → 400 solicitud-invalida y no se llama al Update.
+		(Aquí sí se rechaza, a diferencia del POST: en el PATCH el id está en la ruta y un id_cadena distinto
+		en el cuerpo parecería un intento de cambiarlo. Igual que id_tienda en PATCH /tiendas.) -->
+	<munit:test name="trae-id-cadena-responde-400"
+		description="PATCH /cadenas/cad-1 con id_cadena en el cuerpo: 400 solicitud-invalida con la correlación, y sin llamar al Update">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="tiendas-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-cadena (1 fila)" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-cadena" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseUpdate" mediaType="application/java"
+							value='#[{ affectedRows: 1, generatedKeys: {} }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="PATCH /api/v1/cadenas/cad-1 con id_cadena" method="PATCH" config-ref="Llamar-a-tiendas-sapi-actualizar-cadena"
+				path="/api/v1/cadenas/cad-1" sendCorrelationId="NEVER">
+				<http:body><![CDATA[#[output application/json --- { id_cadena: "cad-99", nombre: "Farmacias Salud" }]]]></http:body>
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-cadena-con-id", "Content-Type": "application/json" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<!-- Valor esperado escrito a mano -->
+			<munit-tools:assert-that doc:name="400 solicitud-invalida con la correlación"
+				expression='#[output application/java --- { status: attributes.statusCode, codigo: payload.codigo, correlacion: payload.correlacion }]'
+				is='#[MunitTools::equalTo({ status: 400, codigo: "solicitud-invalida", correlacion: "prueba-cadena-con-id" })]'
+				message="Un PATCH con id_cadena en el cuerpo no responde 400 solicitud-invalida" />
+			<munit-tools:verify-call doc:name="No se llamó al Update" processor="db:update" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-cadena" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+
+	<!-- MDX-016, criterio 3: cadena que no existe → el Update no cambia ninguna fila → 404 no-encontrado,
+		y no se lee la cadena. -->
+	<munit:test name="cadena-inexistente-responde-404-patch"
+		description="PATCH /cadenas/cad-999: 404 no-encontrado con la correlación, y sin llamar al Select">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="tiendas-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-cadena (0 filas)" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-cadena" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:variables>
+						<munit-tools:variable key="responseUpdate" mediaType="application/java"
+							value='#[{ affectedRows: 0, generatedKeys: {} }]' />
+					</munit-tools:variables>
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Simula Select-cadena-por-id (vacío)" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-cadena-por-id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[[]]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="PATCH /api/v1/cadenas/cad-999" method="PATCH" config-ref="Llamar-a-tiendas-sapi-actualizar-cadena"
+				path="/api/v1/cadenas/cad-999" sendCorrelationId="NEVER">
+				<http:body><![CDATA[#[output application/json --- { nombre: "No existe" }]]]></http:body>
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-cad-999-patch", "Content-Type": "application/json" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<!-- Valor esperado escrito a mano -->
+			<munit-tools:assert-that doc:name="404 no-encontrado con la correlación"
+				expression='#[output application/java --- { status: attributes.statusCode, codigo: payload.codigo, correlacion: payload.correlacion }]'
+				is='#[MunitTools::equalTo({ status: 404, codigo: "no-encontrado", correlacion: "prueba-cad-999-patch" })]'
+				message="Un PATCH a una cadena que no existe no responde 404 no-encontrado" />
+			<munit-tools:verify-call doc:name="No se leyó la cadena" processor="db:select" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-cadena-por-id" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+</mule>

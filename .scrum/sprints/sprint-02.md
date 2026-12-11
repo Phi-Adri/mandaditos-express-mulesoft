@@ -20,6 +20,11 @@ Capacidad: 60 bloques (10 días hábiles × 6 bloques en una sola ventana; festi
 - Haré: 3 historias: MDX-013 (PATCH /tiendas/{id_tienda}), MDX-014 (GET /cadenas/{id_cadena}) y la siguiente de tiendas-sapi.
 - Bloqueos: ninguno nuevo. El impedimento 1 sigue abierto.
 - Bloques: 9-dic: 6 bloques, unos 3 h (de la bitácora de la sesión 38). Sprint: 10 de 25 puntos; quedan 8 días hábiles (10 al 21-dic) y 15 puntos.
+### 2026-12-11
+- Hice (10-dic): MDX-013 (PATCH /tiendas), MDX-014 (GET /cadenas/{id_cadena}) y MDX-015 (POST /cadenas) hechas, con MUnit en verde y commits. MDX-016 (PATCH /cadenas) a la mitad: pruebas en verde, falta revisión y commit.
+- Haré: terminar MDX-016 (revisión del código y commit). Con ella queda `tiendas-sapi` completa.
+- Bloqueos: ninguno nuevo; hoy solo 3 o 4 bloques. El impedimento 1 sigue abierto.
+- Bloques: 10-dic: 7 bloques completos, 3 h 30 min (de `bloques.md`). Sprint: 17 de 25 puntos; quedan 7 días hábiles (11 al 21-dic) y 8 puntos (MDX-016, 017, 018). Vamos adelantadas.
 
 ## Impedimentos
 | # | Desde | Qué bloquea | Historia | Acción siguiente | Estado |

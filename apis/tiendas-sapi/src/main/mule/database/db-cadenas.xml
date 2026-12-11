@@ -4,17 +4,12 @@
 	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
-	<sub-flow name="select-cadenas-por-ids-sub-flow"  >
+	<sub-flow name="select-cadenas-por-ids-sub-flow"  doc:id="35c8a0a1-5336-4452-ba95-ca24c99605e8">
 		<db:select doc:name="Select-cadena-por-id" config-ref="Database_Config">
 			<db:sql ><![CDATA[SELECT * FROM cadenas WHERE id_cadena = :id]]></db:sql>
 			<db:input-parameters ><![CDATA[#[{
     id: vars.id_cadena
 }]]]></db:input-parameters>
-		</db:select>
-	</sub-flow>
-	<sub-flow name="select-all-cadenas-sub-flow" >
-		<db:select doc:name="Select-todas-las-tiendas" config-ref="Database_Config" >
-			<db:sql ><![CDATA[SELECT id_tienda, nombre, estado, direccion, horario::text, id_cadena, id_en_cadena FROM tiendas ]]></db:sql>
 		</db:select>
 	</sub-flow>
 	<sub-flow name="insert-cadena-sub-flow"  doc:id="1be174aa-f5f8-4810-a7bd-67c92676e6df">
@@ -32,19 +27,19 @@ VALUES ('cad-' || nextval('seq_cadena'), :nombre, :contacto_nombre, :contacto_te
 			</db:auto-generated-keys-column-names>
 		</db:insert>
 	</sub-flow>
-	<sub-flow name="update-cadena-sub-flow"  >
-		<db:update doc:name="Update-tienda"  config-ref="Database_Config" target="responseUpdate">
-			<db:sql ><![CDATA[UPDATE tiendas SET nombre    = COALESCE(:nombre, nombre),
-                   direccion = COALESCE(:direccion, direccion),
-                   horario   = COALESCE(:horario::jsonb, horario),
-                   estado    = COALESCE(:estado, estado)
- WHERE id_tienda = :id_tienda]]></db:sql>
+	<sub-flow name="update-cadena-sub-flow"  doc:id="86c557e4-3e3b-455d-8134-37f66ac3a682">
+		<db:update doc:name="Update-cadena"  config-ref="Database_Config" target="responseUpdate">
+			<db:sql ><![CDATA[UPDATE cadenas SET nombre    = COALESCE(:nombre, nombre),
+					contacto_nombre=  COALESCE(:contacto_nombre, contacto_nombre),
+                    contacto_telefono= COALESCE(:contacto_telefono, contacto_telefono),					   				
+    				flujo_traductor= COALESCE(:flujo_traductor, flujo_traductor)
+ WHERE id_cadena = :id_cadena]]></db:sql>
 			<db:input-parameters ><![CDATA[#[{
-	id_tienda: vars.ids_tienda,
-	nombre: payload.nombre, 
-	direccion: (if (payload.direccion.texto != null) payload.direccion.texto else null),
-	horario: (if (payload.horario != null) write(payload.horario, "application/json") else null),
-	estado: payload.estado
+	id_cadena: vars.id_cadena,
+	nombre: if (isEmpty(payload.nombre)) null else payload.nombre, 
+	flujo_traductor: if (isEmpty(payload.flujo_traductor)) null else payload.flujo_traductor,
+	contacto_nombre:  if (isEmpty( payload.contacto_tecnico.nombre)) null else payload.contacto_tecnico.nombre,
+    contacto_telefono :if (isEmpty( payload.contacto_tecnico.telefono)) null else payload.contacto_tecnico.telefono	
 	}]]]></db:input-parameters>
 		</db:update>
 	</sub-flow>

@@ -42,9 +42,9 @@ VALUES ('tie-' || nextval('seq_tienda'), :nombre, :direccion, :horario::jsonb,  
  WHERE id_tienda = :id_tienda]]></db:sql>
 			<db:input-parameters ><![CDATA[#[{
 	id_tienda: vars.ids_tienda,
-	nombre: payload.nombre, 
-	direccion: (if (payload.direccion.texto != null) payload.direccion.texto else null),
-	horario: (if (payload.horario != null) write(payload.horario, "application/json") else null),
+	nombre: if (isEmpty(payload.nombre)) null else payload.nombre , 
+	direccion: if (!isEmpty(payload.direccion.texto)) payload.direccion.texto else null,
+	horario: if (!isEmpty(payload.horario)) write(payload.horario, "application/json") else null,
 	estado: payload.estado
 	}]]]></db:input-parameters>
 		</db:update>

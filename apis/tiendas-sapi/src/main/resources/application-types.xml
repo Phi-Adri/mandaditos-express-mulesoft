@@ -16,4 +16,5 @@ properties:
     </types:type>
   </types:catalog>
   <types:enrichment select="#b484d84b-4063-4937-9405-79801d2fd2f9"/>
+  <types:enrichment select="#fa07b372-ece3-42e8-9b1b-6734ef89e9f0"/>
 </types:mule>
