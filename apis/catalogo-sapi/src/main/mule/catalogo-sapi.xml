@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <flow name="catalogo-sapi-main">
+        <http:listener config-ref="catalogo-sapi-httpListenerConfig" path="/api/v1/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="catalogo-sapi-config" />
+		<error-handler ref="global-handle-error" />
+    </flow>
+    <flow name="catalogo-sapi-console">
+        <http:listener config-ref="catalogo-sapi-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="catalogo-sapi-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="patch:\cargas\(id_carga):application\json:catalogo-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id_carga">attributes.uriParams.'id_carga'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_carga: "carga-78",
+  id_tienda: "A",
+  estado: "procesando",
+  filas: 120,
+  problemas: [],
+  avisos: [],
+  creada: "2026-10-12T09:40:00"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="patch:\productos\(id_producto):application\json:catalogo-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id_producto">attributes.uriParams.'id_producto'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_producto: "12",
+  tiendas: [
+    {
+      id_tienda: "A",
+      agotado: false,
+      estado: "activo"
+    }
+  ],
+  nombre: "Pan",
+  descripcion: "Pan fresco del día",
+  precio: 2700
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="patch:\productos\(id_producto)\tiendas\(id_tienda):application\json:catalogo-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id_producto">attributes.uriParams.'id_producto'</ee:set-variable>
+                <ee:set-variable variableName="id_tienda">attributes.uriParams.'id_tienda'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_producto: "12",
+  tiendas: [
+    {
+      id_tienda: "A",
+      agotado: true,
+      estado: "activo"
+    }
+  ],
+  nombre: "Pan",
+  descripcion: "Pan fresco del día",
+  precio: 2500
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\productos:catalogo-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+[
+  {
+    id_producto: "12",
+    tiendas: [
+      {
+        id_tienda: "A",
+        agotado: false,
+        estado: "activo"
+      }
+    ],
+    nombre: "Pan",
+    descripcion: "Pan fresco del día",
+    precio: 2500
+  }, 
+  {
+    id_producto: "15",
+    tiendas: [
+      {
+        id_tienda: "B",
+        agotado: false,
+        estado: "activo"
+      }
+    ],
+    nombre: "Acetaminofén",
+    descripcion: "Caja de 10 tabletas de 500 mg",
+    precio: 7500,
+    id_en_cadena: "SKU-0451",
+    id_cadena: "farmacias-salud"
+  }, 
+  {
+    id_producto: "40",
+    tiendas: [
+      {
+        id_tienda: "C",
+        agotado: false,
+        estado: "activo"
+      }
+    ],
+    nombre: "Leche",
+    descripcion: "Bolsa de 1 litro",
+    precio: 4500
+  }
+] as Array {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\cargas\(id_carga):catalogo-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id_carga">attributes.uriParams.'id_carga'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_carga: "carga-77",
+  id_tienda: "A",
+  estado: "rechazada",
+  filas: 120,
+  problemas: [
+    {
+      fila: 14,
+      motivo: "Falta el precio"
+    }
+  ],
+  avisos: [],
+  creada: "2026-10-12T09:30:00"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\productos\(id_producto):catalogo-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id_producto">attributes.uriParams.'id_producto'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_producto: "12",
+  tiendas: [
+    {
+      id_tienda: "A",
+      agotado: false,
+      estado: "activo"
+    }
+  ],
+  nombre: "Pan",
+  descripcion: "Pan fresco del día",
+  precio: 2500
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="post:\cargas:application\json:catalogo-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_carga: "carga-77",
+  id_tienda: "A",
+  estado: "revisando",
+  filas: 0,
+  problemas: [],
+  avisos: [],
+  creada: "2026-10-12T09:30:00"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="post:\productos:application\json:catalogo-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_producto: "12",
+  tiendas: [
+    {
+      id_tienda: "A",
+      agotado: false,
+      estado: "activo"
+    }
+  ],
+  nombre: "Pan",
+  descripcion: "Pan fresco del día",
+  precio: 2500
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="post:\productos\(id_producto)\tiendas:application\json:catalogo-sapi-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id_producto">attributes.uriParams.'id_producto'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id_producto: "15",
+  tiendas: [
+    {
+      id_tienda: "B",
+      agotado: false,
+      estado: "activo"
+    }, 
+    {
+      id_tienda: "B2",
+      agotado: false,
+      estado: "activo"
+    }
+  ],
+  nombre: "Acetaminofén",
+  descripcion: "Caja de 10 tabletas de 500 mg",
+  precio: 7500,
+  id_en_cadena: "SKU-0451",
+  id_cadena: "farmacias-salud"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+</mule>

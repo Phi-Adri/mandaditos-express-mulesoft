@@ -25,6 +25,11 @@ Capacidad: 60 bloques (10 días hábiles × 6 bloques en una sola ventana; festi
 - Haré: terminar MDX-016 (revisión del código y commit). Con ella queda `tiendas-sapi` completa.
 - Bloqueos: ninguno nuevo; hoy solo 3 o 4 bloques. El impedimento 1 sigue abierto.
 - Bloques: 10-dic: 7 bloques completos, 3 h 30 min (de `bloques.md`). Sprint: 17 de 25 puntos; quedan 7 días hábiles (11 al 21-dic) y 8 puntos (MDX-016, 017, 018). Vamos adelantadas.
+### 2026-12-14
+- Hice (11-dic): MDX-016 hecha (commit `95a5fc4`; `tiendas-sapi` completa). MDX-017 iniciada: proyecto generado y script `db/catalogo/01-tablas.sql` escrito por ella; quedó a mitad de las pruebas del script.
+- Haré: terminar MDX-017 (datos de prueba, repaso del script, pendientes de configuración) e iniciar MDX-018 (GET /productos).
+- Bloqueos: ninguno nuevo. Hoy clase de inglés a las 15:00 (recordatorios programados para el 14, 15, 16 y 17-dic). El impedimento 1 sigue abierto.
+- Bloques: 11-dic: 4 completos y 1 cortado, unos 2 h 16 min (de `bloques.md`). Sprint: 19 de 25 puntos; quedan 6 días hábiles (14 al 21-dic) y 6 puntos (MDX-017, 018).
 
 ## Impedimentos
 | # | Desde | Qué bloquea | Historia | Acción siguiente | Estado |

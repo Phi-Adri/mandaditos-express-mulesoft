@@ -219,18 +219,20 @@ Hecha el 2026-12-11: actualizar-cadena-sub-flow (implementation/cadena.xml) rech
 
 ### MDX-017 · catalogo-sapi: crear el proyecto desde Exchange y su base de datos
 - Tipo: tarea
-- Estado: lista
+- Estado: hecha
 - Puntos: 3
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-14
 - Historia: Como desarrolladora quiero el proyecto de `catalogo-sapi` generado desde su RAML de Exchange y conectado a su base de datos para empezar a construir sus endpoints.
 - Criterios de aceptación:
-  - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde.
-  - [ ] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`.
-  - [ ] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`.
-  - [ ] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.
+  - [x] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde.
+  - [x] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`.
+  - [x] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`.
+  - [x] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.
+- Avance 2026-12-11: proyecto generado desde Exchange (Listener `/api/v1/*`, puerto 8083, plantilla de errores y configuración copiadas de tiendas-sapi). Script `db/catalogo/01-tablas.sql` escrito por ella y corrido dos veces sin errores (idempotente): `productos` (UNIQUE `clave` y UNIQUE (`id_cadena`, `id_en_cadena`)), `producto_tiendas` (PK del par `id_producto` + `id_tienda`, la lista `tiendas` del Producto), `cargas` (`problemas` y `avisos` en jsonb, `creada` con `now() AT TIME ZONE 'America/Bogota'`). Pendiente para la próxima sesión: en `dev-db-properties.yaml` el usuario dice `catalogo-sapi` y el de la base es `catalogo_sapi`; `global-config.xml` tiene `env=qa` (para local hace falta `dev`, o confirmar que es a propósito como en clientes); `db/catalogo/02-datos-prueba.sql` es todavía la copia de tiendas; probar 404 de ruta y `client_id` en local.
+- Avance 2026-12-14: `db/catalogo/02-datos-prueba.sql` reescrito (`pdto-1` a `pdto-5`: normal, agotado, inactivo, de cadena `cad-1`/`SKU-0451`, en dos tiendas con `clave`; `carga-1` terminada y `carga-2` rechazada); corrido dos veces por ella (la segunda, todo `INSERT 0 0`). Repaso Feynman del script 9 de 9. Usuario de `dev-db-properties.yaml` ya corregido (`catalogo_sapi`). `env=qa` en `global-config.xml` es a propósito (ella). Prueba en vivo del `CHECK`: `'borrado'` da error `producto_tiendas_estado_check` y no se guarda nada (el DEFAULT no entra). Pruebas en Postman (local): `/api/v1/productoss` → 404 `no-encontrado` con el cuerpo `Error` y la correlación; `/api/v1/productos` sin `client_secret` → 400 `solicitud-invalida` («Required header ... not specified»).
 - Notas: Puerto 8083. RAML: `../contratos/raml/system/catalogo-sapi/`. Depende de MDX-001, MDX-005 y MDX-006 (reutiliza la plantilla de errores). Criterios comunes a las 5 tareas de crear proyecto (aprobados el 2026-11-18). Estimada contra MDX-008 (igual: tablas con listas adentro).
 
 ### MDX-018 · catalogo-sapi: GET /productos

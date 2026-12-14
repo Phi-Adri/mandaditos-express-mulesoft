@@ -1,0 +1,12 @@
+http:
+  port: "8083"
+  host: "0.0.0.0"
+  
+db:
+  host: "localhost"
+  port: "5432"
+  database: "catalogo"
+  user: "catalogo_sapi"
+  
+instance:
+  apiId: ""
