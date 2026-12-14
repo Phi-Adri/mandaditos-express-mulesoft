@@ -119,56 +119,7 @@ output application/json
         </ee:transform>
     </flow>
     <flow name="get:\productos:catalogo-sapi-config">
-        <ee:transform doc:name="Transform Message">
-            <ee:message>
-                <ee:set-payload><![CDATA[%dw 2.0
-output application/json
----
-[
-  {
-    id_producto: "12",
-    tiendas: [
-      {
-        id_tienda: "A",
-        agotado: false,
-        estado: "activo"
-      }
-    ],
-    nombre: "Pan",
-    descripcion: "Pan fresco del día",
-    precio: 2500
-  }, 
-  {
-    id_producto: "15",
-    tiendas: [
-      {
-        id_tienda: "B",
-        agotado: false,
-        estado: "activo"
-      }
-    ],
-    nombre: "Acetaminofén",
-    descripcion: "Caja de 10 tabletas de 500 mg",
-    precio: 7500,
-    id_en_cadena: "SKU-0451",
-    id_cadena: "farmacias-salud"
-  }, 
-  {
-    id_producto: "40",
-    tiendas: [
-      {
-        id_tienda: "C",
-        agotado: false,
-        estado: "activo"
-      }
-    ],
-    nombre: "Leche",
-    descripcion: "Bolsa de 1 litro",
-    precio: 4500
-  }
-] as Array {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
-            </ee:message>
-        </ee:transform>
+		<flow-ref doc:name="obtener-productos-sub-flow" doc:id="d7554126-127c-4214-8758-b32f0b25475d" name="obtener-productos-sub-flow"/>
     </flow>
     <flow name="get:\cargas\(id_carga):catalogo-sapi-config">
         <ee:transform doc:name="Transform Message">

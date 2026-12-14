@@ -24,7 +24,7 @@ http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/m
 	<apikit:config name="tiendas-sapi-config"
 		api="resource::a86ab655-65d5-4626-afd0-4071cb9cea64:tiendas-sapi:1.0.0:raml:zip:tiendas-sapi.raml"
 		outboundHeadersMapName="outboundHeaders"
-		httpStatusVarName="httpStatus" />
+		httpStatusVarName="httpStatus" queryParamsStrictValidation="true"/>
 	<configuration-properties
 		doc:name="Configuration properties"
 		file="properties/${env}-db-properties.yaml" />

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<sub-flow name="select-productos-sub-flow" doc:id="c9b99b78-1ff0-402e-859d-67a88a81400a" >
+		<db:select doc:name="Select-productos" doc:id="6f85ede3-c3b6-40b2-9781-95421a970301" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT p.id_producto, p.nombre, p.descripcion, p.imagen, p.precio,
+       p.id_en_cadena, p.id_cadena, pt.id_tienda, pt.agotado, pt.estado
+FROM productos p
+JOIN producto_tiendas pt ON pt.id_producto = p.id_producto
+WHERE (CAST(:ids AS text) IS NULL OR p.id_producto = ANY(string_to_array(:ids, ',')))
+  AND (CAST(:id_cadena AS text) IS NULL OR p.id_cadena = :id_cadena)
+  AND (CAST(:id_en_cadena AS text) IS NULL OR p.id_en_cadena = :id_en_cadena)
+  AND (CAST(:id_tienda AS text) IS NULL OR p.id_producto IN
+        (SELECT id_producto FROM producto_tiendas WHERE id_tienda = :id_tienda))
+ORDER BY p.id_producto, pt.id_tienda]]></db:sql>
+			<db:input-parameters ><![CDATA[#[vars.filtros]]]></db:input-parameters>
+		</db:select>
+	</sub-flow>
+</mule>

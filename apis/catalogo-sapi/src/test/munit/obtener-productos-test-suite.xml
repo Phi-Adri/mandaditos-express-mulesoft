@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="obtener-productos-test-suite.xml" />
+
+	<!-- Para la prueba que llama a la API por HTTP (pasa por el Listener y el manejador de main).
+		Nombre propio: Studio revisa los nombres globales en todo el proyecto. -->
+	<http:request-config name="Llamar-a-catalogo-sapi-obtener-productos">
+		<http:request-connection host="localhost" port="${http.port}" />
+	</http:request-config>
+
+	<!-- ===================================================================================
+		MDX-018: GET /productos. Diseño que suponen estas pruebas:
+		  1. Un Transform guarda vars.filtros = { id_tienda, ids, id_cadena, id_en_cadena }.
+		     Un filtro que no viene, o que viene vacío (?id_tienda=), queda en null.
+		  2. Un solo Select, doc:name "Select-productos", dentro de un sub-flow, llamado con un
+		     flow-ref con target "productos" (por eso el simulacro devuelve el PAYLOAD del Select).
+		     El Select une productos con producto_tiendas: devuelve UNA FILA POR PAR
+		     producto + tienda (pdto-5 sale en dos filas: tie-1 y tie-3).
+		  3. Un Transform agrupa las filas por id_producto (groupBy) y arma la lista de Producto
+		     del contrato, con skipNullOn: lo que llega en null (imagen, id_cadena, id_en_cadena)
+		     no sale. La clave no se devuelve (es interna, para la idempotencia de la carga).
+		Qué NO prueban estas pruebas: que el SQL filtre bien (la base está simulada). Lo que sí
+		prueban es QUÉ filtros le llegan al Select (vars.filtros) y QUÉ se hace con las filas.
+		El SQL se prueba a mano en Postman con los datos de db/catalogo/02-datos-prueba.sql.
+		=================================================================================== -->
+
+	<!-- Criterio 1: sin filtros responde todos. Prueba también el agrupado (pdto-5 en dos
+		tiendas → un solo producto con dos tiendas) y la forma del contrato (barrio sin id_cadena,
+		sin imagen si no tiene). -->
+	<munit:test name="sin-filtros-responde-200-con-todos-agrupados"
+		description="GET /productos sin filtros: una fila por tienda se vuelve un producto con su lista tiendas">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-productos" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[
+							{ id_producto: "pdto-1", nombre: "Pan", descripcion: "Pan fresco del día", imagen: "https://ejemplo.com/img/pan.jpg",
+							  precio: 2500, id_en_cadena: null, id_cadena: null, id_tienda: "tie-1", agotado: false, estado: "activo" },
+							{ id_producto: "pdto-4", nombre: "Acetaminofén", descripcion: "Caja de 10 tabletas de 500 mg", imagen: null,
+							  precio: 7500, id_en_cadena: "SKU-0451", id_cadena: "cad-1", id_tienda: "tie-2", agotado: false, estado: "activo" },
+							{ id_producto: "pdto-5", nombre: "Leche", descripcion: "Bolsa de 1 litro", imagen: null,
+							  precio: 4500, id_en_cadena: null, id_cadena: null, id_tienda: "tie-1", agotado: false, estado: "activo" },
+							{ id_producto: "pdto-5", nombre: "Leche", descripcion: "Bolsa de 1 litro", imagen: null,
+							  precio: 4500, id_en_cadena: null, id_cadena: null, id_tienda: "tie-3", agotado: false, estado: "activo" }
+						]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada GET /productos sin filtros">
+				<munit:attributes value='#[{ queryParams: {} }]' />
+			</munit:set-event>
+			<flow-ref doc:name="GET /productos" name="get:\productos:catalogo-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call doc:name="Usa Select-productos una vez" processor="db:select" times="1">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+			<munit-tools:assert-that doc:name="Sin filtros: todos en null" expression="#[vars.filtros]"
+				is="#[MunitTools::equalTo({ id_tienda: null, ids: null, id_cadena: null, id_en_cadena: null })]"
+				message="Sin filtros, vars.filtros debe tener los cuatro en null" />
+			<!-- Valor esperado escrito a mano: lista de Producto del contrato (productos-lista.raml),
+				con los ids de la regla 13 y en el orden de los campos del contrato -->
+			<munit-tools:assert-that doc:name="Lista igual al contrato" expression="#[payload]"
+				is='#[MunitTools::equalTo([
+					{ id_producto: "pdto-1",
+					  tiendas: [{ id_tienda: "tie-1", agotado: false, estado: "activo" }],
+					  nombre: "Pan", descripcion: "Pan fresco del día", imagen: "https://ejemplo.com/img/pan.jpg", precio: 2500 },
+					{ id_producto: "pdto-4",
+					  tiendas: [{ id_tienda: "tie-2", agotado: false, estado: "activo" }],
+					  nombre: "Acetaminofén", descripcion: "Caja de 10 tabletas de 500 mg", precio: 7500,
+					  id_en_cadena: "SKU-0451", id_cadena: "cad-1" },
+					{ id_producto: "pdto-5",
+					  tiendas: [{ id_tienda: "tie-1", agotado: false, estado: "activo" },
+					            { id_tienda: "tie-3", agotado: false, estado: "activo" }],
+					  nombre: "Leche", descripcion: "Bolsa de 1 litro", precio: 4500 }
+				])]'
+				message="La lista no sale agrupada o no tiene la forma del contrato" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Criterio 2: ?id_tienda=tie-1 pasa el filtro al Select y responde lo que el Select trae,
+		TAMBIÉN el inactivo (pdto-3) y el agotado (pdto-2): el flujo no los esconde (decisión de
+		ella del 2026-11-19; los esconde gestionar-catalogo-papi). pdto-5 trae sus DOS tiendas
+		aunque se filtró por tie-1: el filtro elige productos, no recorta su lista. -->
+	<munit:test name="con-id-tienda-trae-tambien-inactivos-y-agotados"
+		description="GET /productos?id_tienda=tie-1 no esconde inactivo ni agotado y deja la lista tiendas completa">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-productos de tie-1" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[
+							{ id_producto: "pdto-2", nombre: "Pan integral", descripcion: "Pan integral tajado", imagen: null,
+							  precio: 4000, id_en_cadena: null, id_cadena: null, id_tienda: "tie-1", agotado: true, estado: "activo" },
+							{ id_producto: "pdto-3", nombre: "Croissant", descripcion: "Croissant de mantequilla", imagen: null,
+							  precio: 3000, id_en_cadena: null, id_cadena: null, id_tienda: "tie-1", agotado: false, estado: "inactivo" },
+							{ id_producto: "pdto-5", nombre: "Leche", descripcion: "Bolsa de 1 litro", imagen: null,
+							  precio: 4500, id_en_cadena: null, id_cadena: null, id_tienda: "tie-1", agotado: false, estado: "activo" },
+							{ id_producto: "pdto-5", nombre: "Leche", descripcion: "Bolsa de 1 litro", imagen: null,
+							  precio: 4500, id_en_cadena: null, id_cadena: null, id_tienda: "tie-3", agotado: false, estado: "activo" }
+						]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada GET /productos?id_tienda=tie-1">
+				<munit:attributes value='#[{ queryParams: { id_tienda: "tie-1" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="GET /productos" name="get:\productos:catalogo-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Filtro id_tienda" expression="#[vars.filtros]"
+				is='#[MunitTools::equalTo({ id_tienda: "tie-1", ids: null, id_cadena: null, id_en_cadena: null })]'
+				message="El filtro id_tienda no llega al Select" />
+			<munit-tools:assert-that doc:name="Trae los tres, con inactivo y agotado" expression="#[payload]"
+				is='#[MunitTools::equalTo([
+					{ id_producto: "pdto-2",
+					  tiendas: [{ id_tienda: "tie-1", agotado: true, estado: "activo" }],
+					  nombre: "Pan integral", descripcion: "Pan integral tajado", precio: 4000 },
+					{ id_producto: "pdto-3",
+					  tiendas: [{ id_tienda: "tie-1", agotado: false, estado: "inactivo" }],
+					  nombre: "Croissant", descripcion: "Croissant de mantequilla", precio: 3000 },
+					{ id_producto: "pdto-5",
+					  tiendas: [{ id_tienda: "tie-1", agotado: false, estado: "activo" },
+					            { id_tienda: "tie-3", agotado: false, estado: "activo" }],
+					  nombre: "Leche", descripcion: "Bolsa de 1 litro", precio: 4500 }
+				])]'
+				message="Con id_tienda no salen el inactivo, el agotado o la lista completa de tiendas" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Criterio 3: ?ids=pdto-1,pdto-99 (pdto-99 no existe) NO es 404: responde 200 solo con
+		pdto-1 (opción C, igual que MDX-010). Por HTTP, para ver el código que recibe quien llama. -->
+	<munit:test name="con-un-id-que-no-existe-responde-200-no-404"
+		description="GET /productos?ids=pdto-1,pdto-99 responde 200 solo con pdto-1">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="catalogo-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-productos con solo pdto-1" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[
+							{ id_producto: "pdto-1", nombre: "Pan", descripcion: "Pan fresco del día", imagen: "https://ejemplo.com/img/pan.jpg",
+							  precio: 2500, id_en_cadena: null, id_cadena: null, id_tienda: "tie-1", agotado: false, estado: "activo" }
+						]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="GET /api/v1/productos?ids=pdto-1,pdto-99" method="GET" config-ref="Llamar-a-catalogo-sapi-obtener-productos"
+				path="/api/v1/productos" sendCorrelationId="NEVER">
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-ids" }]]]></http:headers>
+				<http:query-params><![CDATA[#[{ ids: "pdto-1,pdto-99" }]]]></http:query-params>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 200" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(200)]" message="Un id que no existe no debe dar error" />
+			<munit-tools:assert-that doc:name="Solo pdto-1" expression="#[payload map $.id_producto]"
+				is='#[MunitTools::equalTo(["pdto-1"])]' message="La lista no trae solo pdto-1" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Criterio 4: ?id_cadena=cad-1&id_en_cadena=SKU-0451 pasa los dos filtros y responde el
+		producto de esa cadena (con id_cadena e id_en_cadena en la respuesta). -->
+	<munit:test name="con-cadena-y-id-en-cadena-responde-el-producto-de-la-cadena"
+		description="GET /productos?id_cadena=cad-1&amp;id_en_cadena=SKU-0451 devuelve pdto-4">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-productos con pdto-4" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[
+							{ id_producto: "pdto-4", nombre: "Acetaminofén", descripcion: "Caja de 10 tabletas de 500 mg", imagen: null,
+							  precio: 7500, id_en_cadena: "SKU-0451", id_cadena: "cad-1", id_tienda: "tie-2", agotado: false, estado: "activo" }
+						]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada GET /productos?id_cadena=cad-1&amp;id_en_cadena=SKU-0451">
+				<munit:attributes value='#[{ queryParams: { id_cadena: "cad-1", id_en_cadena: "SKU-0451" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="GET /productos" name="get:\productos:catalogo-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Filtros de cadena" expression="#[vars.filtros]"
+				is='#[MunitTools::equalTo({ id_tienda: null, ids: null, id_cadena: "cad-1", id_en_cadena: "SKU-0451" })]'
+				message="Los filtros id_cadena e id_en_cadena no llegan al Select" />
+			<munit-tools:assert-that doc:name="El producto de la cadena" expression="#[payload]"
+				is='#[MunitTools::equalTo([
+					{ id_producto: "pdto-4",
+					  tiendas: [{ id_tienda: "tie-2", agotado: false, estado: "activo" }],
+					  nombre: "Acetaminofén", descripcion: "Caja de 10 tabletas de 500 mg", precio: 7500,
+					  id_en_cadena: "SKU-0451", id_cadena: "cad-1" }
+				])]'
+				message="El producto de cadena no sale con la forma del contrato" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Criterio 5 (primera parte): varios filtros se aplican juntos: los cuatro llegan al
+		Select. Un filtro vacío (?ids=) cuenta como si no viniera (null). -->
+	<munit:test name="varios-filtros-llegan-juntos-y-el-vacio-queda-en-null"
+		description="GET /productos?id_tienda=tie-1&amp;ids=&amp;id_cadena=cad-1&amp;id_en_cadena=SKU-0451">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-productos sin filas" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[[]]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada con varios filtros">
+				<munit:attributes value='#[{ queryParams: { id_tienda: "tie-1", ids: "", id_cadena: "cad-1", id_en_cadena: "SKU-0451" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="GET /productos" name="get:\productos:catalogo-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Los filtros juntos, ids vacío en null" expression="#[vars.filtros]"
+				is='#[MunitTools::equalTo({ id_tienda: "tie-1", ids: null, id_cadena: "cad-1", id_en_cadena: "SKU-0451" })]'
+				message="Los filtros no llegan juntos o el vacío no queda en null" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Criterio 5 (segunda parte): si nada coincide responde 200 con [] (no 404). Por HTTP. -->
+	<munit:test name="si-nada-coincide-responde-200-con-lista-vacia"
+		description="GET /productos?id_tienda=tie-999 responde 200 con []">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="catalogo-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-productos sin filas" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[[]]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="GET /api/v1/productos?id_tienda=tie-999" method="GET" config-ref="Llamar-a-catalogo-sapi-obtener-productos"
+				path="/api/v1/productos" sendCorrelationId="NEVER">
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-vacia" }]]]></http:headers>
+				<http:query-params><![CDATA[#[{ id_tienda: "tie-999" }]]]></http:query-params>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 200" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(200)]" message="Sin coincidencias no debe dar error" />
+			<munit-tools:assert-that doc:name="Lista vacía" expression="#[payload]"
+				is="#[MunitTools::equalTo([])]" message="Sin coincidencias no responde la lista vacía" />
+		</munit:validation>
+	</munit:test>
+</mule>

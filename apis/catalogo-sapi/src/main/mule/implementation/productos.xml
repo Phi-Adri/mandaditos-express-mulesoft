@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<sub-flow name="obtener-productos-sub-flow" doc:id="4dda29b8-6b04-4644-870d-66890d14bea2" >
+		<logger level="INFO" doc:name="inicio" doc:id="76e24f6a-23ab-4c78-8786-a7f8acef3185" message='#["GET /productos | inicio  | correlacion: " ++ correlationId]'/>
+		<ee:transform doc:name="var filtros" doc:id="f50c3d52-f838-4b52-a719-f8e72ad878b9" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="filtros" ><![CDATA[%dw 2.0
+output application/java
+---
+{ 
+	id_tienda: if (isEmpty(attributes.queryParams.id_tienda)) null else attributes.queryParams.id_tienda ,
+	ids: if (isEmpty(attributes.queryParams.ids)) null else attributes.queryParams.ids, 
+	id_cadena: if (isEmpty(attributes.queryParams.id_cadena)) null else attributes.queryParams.id_cadena, 
+	id_en_cadena: if (isEmpty(attributes.queryParams.id_en_cadena)) null else attributes.queryParams.id_en_cadena
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="select-productos-sub-flow" doc:id="db512e51-0345-4bd2-9546-1f31c28ee89d" name="select-productos-sub-flow" target="productos"/>
+		<ee:transform doc:name="build-obj" doc:id="4ab05180-3835-4e45-9e39-d791edeb5333" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json skipNullOn="everywhere"
+---
+(vars.productos groupBy $.id_producto) 
+pluck ((filas, id) -> {
+    id_producto: id as String,
+    tiendas: filas map { id_tienda: $.id_tienda, agotado: $.agotado, estado: $.estado },
+    nombre: filas[0].nombre,
+    descripcion: filas[0].descripcion,
+    imagen: filas[0].imagen,
+    precio: filas[0].precio,
+    id_en_cadena: filas[0].id_en_cadena,
+    id_cadena: filas[0].id_cadena
+})]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="fin" doc:id="7cb6e9a0-0d77-458e-bbc0-cea63e632e69" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /productos | fin 200 | size: " ++ (sizeOf(payload) as String) ++ " | correlacion: " ++ correlationId]'/>
+	</sub-flow>
+</mule>

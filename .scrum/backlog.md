@@ -237,20 +237,21 @@ Hecha el 2026-12-11: actualizar-cadena-sub-flow (implementation/cadena.xml) rech
 
 ### MDX-018 · catalogo-sapi: GET /productos
 - Tipo: historia
-- Estado: lista
+- Estado: hecha
 - Puntos: 3
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-14
 - Historia: Como Process API quiero leer productos por `id_tienda`, `ids` o `id_cadena` + `id_en_cadena` para mostrar el catálogo, tomar los precios al pagar y reconocer productos de cadena (filtros combinables, regla 7).
 - Criterios de aceptación:
-  - [ ] Sin filtros responde 200 con todos los productos.
-  - [ ] `?id_tienda=A` responde los productos cuya lista `tiendas` incluye a A, **también los que están `inactivo` en A**.
-  - [ ] `?ids=12,40` responde solo esos; `?ids=12,99` (99 no existe) responde 200 solo con el 12.
-  - [ ] `?id_cadena=farmacias-salud&id_en_cadena=SKU-0451` responde el producto de esa cadena.
-  - [ ] Si vienen varios filtros, se aplican juntos; si nada coincide, responde `[]`.
-  - [ ] Hay pruebas MUnit en verde para cada filtro, la combinación y el `[]`, con la base de datos simulada.
+  - [x] Sin filtros responde 200 con todos los productos.
+  - [x] `?id_tienda=A` responde los productos cuya lista `tiendas` incluye a A, **también los que están `inactivo` en A**.
+  - [x] `?ids=12,40` responde solo esos; `?ids=12,99` (99 no existe) responde 200 solo con el 12.
+  - [x] `?id_cadena=farmacias-salud&id_en_cadena=SKU-0451` responde el producto de esa cadena.
+  - [x] Si vienen varios filtros, se aplican juntos; si nada coincide, responde `[]`.
+  - [x] Hay pruebas MUnit en verde para cada filtro, la combinación y el `[]`, con la base de datos simulada.
+- Avance 2026-12-14: un solo Select `Select-productos` (JOIN `productos` + `producto_tiendas`, cada filtro se apaga con `CAST(:x AS text) IS NULL`, `id_tienda` por subconsulta para no recortar la lista `tiendas`), `vars.filtros` en `application/java` (vacío = null), Transform `build-obj` con `groupBy` + `pluck` y `skipNullOn`. Target en el `flow-ref` (opción A de ella, como en tiendas). Logger `inicio` al comienzo del flujo, antes de cualquier Transform (decisión de ella: si un Transform falla, el log ya muestra que la llamada entró). 6 MUnit en verde (`obtener-productos-test-suite.xml`) y prueba en Postman. Se activó `queryParamsStrictValidation` en las tres System (ver README, plantilla, paso 8).
 - Notas: Decisiones de ella (2026-11-19): los inactivos sí salen (los esconde `gestionar-catalogo-papi` en la vitrina; el gerente los necesita para reactivarlos); un id que no existe no da error (opción C, igual que MDX-010). Estimada contra MDX-008 (igual: lista con filtros y lista anidada). Depende de MDX-017. RAML: `../contratos/raml/system/catalogo-sapi/catalogo-sapi.raml`; tipos en `../contratos/raml/comun/tipos/catalogo.raml`. Refinada el 2026-11-19. Contrato (copia de `catalogo-sapi.raml`):
 
   | | |
@@ -494,6 +495,7 @@ Hecha el 2026-12-11: actualizar-cadena-sub-flow (implementation/cadena.xml) rech
 - Historia: Como desarrolladora quiero el proyecto de `pedidos-sapi` generado desde su RAML de Exchange y conectado a su base de datos para empezar a construir sus endpoints.
 - Criterios de aceptación:
   - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde.
+  - [ ] En el `apikit:config`, `queryParamsStrictValidation="true"`: un query parameter que no está en el RAML responde 400 (decisión de ella, 2026-12-14; ver README, plantilla de errores, paso 8).
   - [ ] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`.
   - [ ] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`.
   - [ ] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.
@@ -732,6 +734,7 @@ Hecha el 2026-12-11: actualizar-cadena-sub-flow (implementation/cadena.xml) rech
 - Historia: Como desarrolladora quiero el proyecto de `pagos-sapi` generado desde su RAML de Exchange y conectado a su base de datos para empezar a construir sus endpoints.
 - Criterios de aceptación:
   - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde.
+  - [ ] En el `apikit:config`, `queryParamsStrictValidation="true"`: un query parameter que no está en el RAML responde 400 (decisión de ella, 2026-12-14; ver README, plantilla de errores, paso 8).
   - [ ] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`.
   - [ ] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`.
   - [ ] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.
@@ -917,6 +920,7 @@ Hecha el 2026-12-11: actualizar-cadena-sub-flow (implementation/cadena.xml) rech
 - Historia: Como desarrolladora quiero el proyecto de `logistica-sapi` generado desde su RAML de Exchange y conectado a su base de datos para empezar a construir sus endpoints.
 - Criterios de aceptación:
   - [ ] El proyecto se generó en Studio desde su RAML de Exchange y arranca en su puerto. El Listener usa `/api/v1/*` (el esqueleto trae `/api/*`; hay que cambiarlo para que coincida con el `baseUri` del RAML) y la URL del contrato (`/api/v1/...`) responde.
+  - [ ] En el `apikit:config`, `queryParamsStrictValidation="true"`: un query parameter que no está en el RAML responde 400 (decisión de ella, 2026-12-14; ver README, plantilla de errores, paso 8).
   - [ ] Sus tablas están creadas en su base de datos con un script del repositorio, a partir de los tipos de `contratos/datos.md`.
   - [ ] Tiene la plantilla de errores de MDX-006: una ruta que no existe responde 404 con el cuerpo `Error`.
   - [ ] En local exige `client_id` y `client_secret` en los encabezados y funciona con valores cualquiera.
