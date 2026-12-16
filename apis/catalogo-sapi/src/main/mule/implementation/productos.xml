@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
-	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
-	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
-http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
 	<sub-flow name="obtener-productos-sub-flow" doc:id="4dda29b8-6b04-4644-870d-66890d14bea2" >
 		<logger level="INFO" doc:name="inicio" doc:id="76e24f6a-23ab-4c78-8786-a7f8acef3185" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /productos | inicio | filtros: " ++ write(attributes.queryParams, "application/json") ++ " | correlacion: " ++ correlationId]'/>
 		<ee:transform doc:name="var filtros" doc:id="f50c3d52-f838-4b52-a719-f8e72ad878b9" >
@@ -42,7 +43,7 @@ output application/java
 			</ee:variables>
 		</ee:transform>
 		<flow-ref doc:name="select-productos-sub-flow" doc:id="ecda53b1-251b-4eca-af58-1173575287e8" name="select-productos-sub-flow" target="productos" />
-		<choice doc:name="is-productos-size-major-to-0" doc:id="88e8113d-5e3f-4897-9447-33eb52e366a4">
+		<choice doc:name="is-productos-empty" doc:id="88e8113d-5e3f-4897-9447-33eb52e366a4">
 			<when expression="#[sizeOf(vars.productos) == 0]">
 				<raise-error doc:name="MDX:NO_ENCONTRADO" doc:id="e9e5f918-128e-4f39-a1e3-3530f1aa6c91" type="MDX:NO_ENCONTRADO" description="El producto pedido no existe." />
 			</when>
@@ -52,5 +53,114 @@ output application/java
 			</otherwise>
 		</choice>
 		<logger level="INFO" doc:name="fin" doc:id="1df8c506-0d77-45bd-9b63-cc06f741d33f" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /productos/" ++ payload.id_producto ++ " | fin 200 | correlacion: " ++ correlationId]' />
+	</sub-flow>
+	<sub-flow name="crear-producto-sub-flow" doc:id="96c33ae4-6524-44f4-8138-2a781b04585d" >
+		<logger level="INFO" doc:name="inicio" doc:id="f174b7d9-cb18-4475-ac0a-063cae6d8810" message='#["POST /productos | inicio | correlacion: " ++ correlationId]' />
+		<choice doc:name="is-empty-any-mandatory-field" doc:id="d2422642-d1c2-49a7-bff5-c919be8703ed" >
+			<when expression="#[isEmpty(payload.nombre) or isEmpty(payload.descripcion) or payload.precio== null or isEmpty(payload.tiendas)]" >
+				<raise-error doc:name="MDX:SOLICITUD_INVALIDA" doc:id="f307e8df-647e-4112-888b-c40ba15dc965" type="MDX:SOLICITUD_INVALIDA" description="Campos nombre, descripcion, precio y tiendas obligatorios." />
+			</when>
+		</choice>
+		<try doc:name="Try" doc:id="74f0b727-f6e5-4113-aa05-bc8c02a11381" transactionalAction="ALWAYS_BEGIN">
+			<ee:transform doc:name="var datos_producto" doc:id="e6f1ae1f-a41a-4329-824d-2723a5559b5e">
+				<ee:message />
+				<ee:variables>
+					<ee:set-variable variableName="datos_producto" ><![CDATA[%dw 2.0
+output application/java
+---
+{
+  "nombre": payload.nombre,
+  "descripcion": payload.descripcion,
+  "imagen": payload.imagen,
+  "precio": payload.precio,
+  "id_en_cadena": payload.id_en_cadena,
+  "id_cadena": payload.id_cadena,
+  "clave": payload.clave
+}]]></ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+			<flow-ref doc:name="insertar-producto-sub-flow" doc:id="531e3a56-6610-416b-914e-d2a2a650e527" name="insertar-producto-sub-flow" target="responseInsert"/>
+			<choice doc:name="se-creo-el-producto" doc:id="90f0a3a2-026f-4113-b613-e2e6d88fe269" >
+				<when expression="#[vars.responseInsert.affectedRows == 1]">
+					<ee:transform doc:name="var tiendas" doc:id="5627b270-e122-4a2d-8ab2-ee18d6731aa4" >
+						<ee:message >
+						</ee:message>
+						<ee:variables >
+							<ee:set-variable variableName="tiendas" ><![CDATA[%dw 2.0
+output application/java
+---
+
+	payload.tiendas map {
+		id_producto :vars.responseInsert.generatedKeys.id_producto,
+		id_tienda : $.id_tienda, 
+		agotado: $.agotado default false ,
+		estado: $.estado default "activo"
+	}
+]]></ee:set-variable>
+						</ee:variables>
+					</ee:transform>
+					<flow-ref doc:name="bulk-insert-tiendas-sub-flow" doc:id="17d8325f-78c5-44cd-b023-4a1880881908" target="responseTiendas" name="bulk-insert-tiendas-sub-flow"/>
+				</when>
+			</choice>
+			<error-handler >
+				<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="16e4f73b-af3e-4a1d-96cf-835e5344d504" >
+					<logger level="WARN" doc:name="muestra-error" doc:id="af5d2558-845b-4fcf-896a-1723a29df21b" message='#["POST /productos | rollback | " ++ error.description]'/>
+				</on-error-propagate>
+			</error-handler>
+		</try>
+		<choice doc:name="201-o-200" doc:id="c6f2b3b5-0434-4c30-88f8-2709a1dc4f08" >
+			<when expression="#[vars.responseInsert.affectedRows == 1]">
+				<ee:transform doc:name="httpStatus 201" doc:id="d0ac27b1-9480-4d10-9744-ce1bcf006738">
+			<ee:message />
+			<ee:variables>
+				<ee:set-variable variableName="httpStatus"><![CDATA[201]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+				<ee:transform doc:name="Build-obj-producto" doc:id="1bb330bf-8fef-4e50-a16c-e69ef6e62f89">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json skipNullOn="everywhere"
+---
+{
+  id_producto: vars.responseInsert.generatedKeys.id_producto,
+  tiendas: vars.tiendas map { id_tienda: $.id_tienda, agotado: $.agotado, estado: $.estado },
+  nombre: payload.nombre,
+  descripcion: payload.descripcion,
+  imagen: payload.imagen,
+  precio: payload.precio,
+  id_en_cadena: payload.id_en_cadena,
+  id_cadena: payload.id_cadena
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+			</when>
+			<otherwise>
+				<ee:transform doc:name="httpStatus 200" doc:id="deae8822-d0cb-41c7-abcb-f6c35eb29a2a">
+					<ee:message />
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus"><![CDATA[200]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+				<flow-ref doc:name="select-producto-por-clave-sub-flow" doc:id="cb137aa8-830b-44c8-9c54-ba9b67e532e7" name="select-producto-por-clave-sub-flow" target="existente" />
+				<ee:transform doc:name="var filtros" doc:id="9ac77ddd-6941-4430-804f-6e611e35a964">
+					<ee:message />
+					<ee:variables>
+						<ee:set-variable variableName="filtros"><![CDATA[%dw 2.0
+output application/java
+---
+{ 
+	id_tienda: null ,
+	ids: vars.existente[0].id_producto, 
+	id_cadena: null, 
+	id_en_cadena: null
+}]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+				<flow-ref doc:name="select-productos-sub-flow" doc:id="7f6a5a06-0638-42f7-80e0-33c3076dc4b9" name="select-productos-sub-flow" target="productos" />
+				<flow-ref doc:name="build-obj-productos-sub-flow" doc:id="7ad7f8e8-4b64-4a4e-93d0-8c8379a24b5f" name="build-obj-productos-sub-flow" />
+				<set-payload value="#[payload[0]]" doc:name="producto" doc:id="61047637-9342-4d24-8651-17824f0445db" />
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="fin" doc:id="15d1b183-3b9b-4a5c-a07b-9139a23e2cc5" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"POST /productos | fin  | correlacion: " ++ correlationId ++ " | httpstatus: " ++ (vars.httpStatus as String) ++ " | id_producto creada: "++ (payload.id_producto as String)]' />
 	</sub-flow>
 </mule>

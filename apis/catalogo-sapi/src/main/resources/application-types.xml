@@ -2,4 +2,6 @@
 <types:mule xmlns:types="http://www.mulesoft.org/schema/mule/types">
   <types:catalog/>
   <types:enrichment select="#f50c3d52-f838-4b52-a719-f8e72ad878b9"/>
+  <types:enrichment select="#d0ac27b1-9480-4d10-9744-ce1bcf006738"/>
+  <types:enrichment select="#5627b270-e122-4a2d-8ab2-ee18d6731aa4"/>
 </types:mule>

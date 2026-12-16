@@ -19,4 +19,28 @@ ORDER BY p.id_producto, pt.id_tienda]]></db:sql>
 			<db:input-parameters ><![CDATA[#[vars.filtros]]]></db:input-parameters>
 		</db:select>
 	</sub-flow>
+	<sub-flow name="insertar-producto-sub-flow" doc:id="9fd6cca5-58b2-4852-b05f-0a039e04db34" >
+		<db:insert doc:name="Insert-producto" doc:id="41b9affc-0aa1-41be-9f46-b996945de238" config-ref="Database_Config" autoGenerateKeys="true">
+			<db:sql ><![CDATA[INSERT INTO productos (id_producto, nombre, descripcion, imagen, precio, id_en_cadena , id_cadena, clave)
+VALUES ('pdto-' || nextval('seq_producto'), :nombre, :descripcion, :imagen, :precio, :id_en_cadena, :id_cadena ,:clave) 
+ON CONFLICT (clave) DO NOTHING]]></db:sql>
+			<db:input-parameters ><![CDATA[#[vars.datos_producto]]]></db:input-parameters>
+			<db:auto-generated-keys-column-names >
+				<db:auto-generated-keys-column-name value="id_producto" />
+			</db:auto-generated-keys-column-names>
+		</db:insert>
+	</sub-flow>
+	<sub-flow name="select-producto-por-clave-sub-flow" doc:id="b850b0af-2cf7-43ac-9ada-7efd13124d33" >
+		<db:select doc:name="Select-producto-por-clave" doc:id="f924966a-cc2d-45ea-9243-7408d95f75cf" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT id_producto FROM productos WHERE clave = :clave]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{clave: payload.clave}]]]></db:input-parameters>
+		</db:select>
+	</sub-flow>
+	<sub-flow name="bulk-insert-tiendas-sub-flow" doc:id="3789b762-d966-422b-bc93-1c5553e7c0eb" >
+		<db:bulk-insert doc:name="Bulk-insert-tiendas" doc:id="50f14110-277f-4193-a54e-91ef969f1c71" config-ref="Database_Config">
+			<db:bulk-input-parameters ><![CDATA[#[vars.tiendas]]]></db:bulk-input-parameters>
+			<db:sql ><![CDATA[INSERT INTO producto_tiendas (id_producto, id_tienda, agotado, estado) 
+VALUES (:id_producto, :id_tienda, :agotado, :estado)]]></db:sql>
+		</db:bulk-insert>
+	</sub-flow>
 </mule>

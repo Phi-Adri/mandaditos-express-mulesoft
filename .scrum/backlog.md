@@ -266,18 +266,18 @@ Hecha el 2026-12-11: actualizar-cadena-sub-flow (implementation/cadena.xml) rech
 
 ### MDX-019 · catalogo-sapi: GET /productos/{id_producto}
 - Tipo: historia
-- Estado: en curso
+- Estado: hecha
 - Puntos: 2
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-16
 - Historia: Como Process API quiero leer un producto para ver sus datos completos.
 - Criterios de aceptación:
-  - [ ] `GET /productos/pdto-5` responde 200 con el producto y su lista `tiendas` (dos tiendas: `tie-1` y `tie-3`), en la forma del ejemplo. (Ajustado el 2026-12-15: id con la regla 13 y de los datos de prueba de MDX-017.)
-  - [ ] Con un producto que no existe responde 404 con `codigo: no-encontrado`.
-  - [ ] Hay pruebas MUnit en verde para el 200 y el 404, con la base de datos simulada.
-- Notas: Estimada contra MDX-011 (igual). Depende de MDX-017. RAML: `../contratos/raml/system/catalogo-sapi/catalogo-sapi.raml`; tipos en `../contratos/raml/comun/tipos/catalogo.raml`. Refinada el 2026-11-19. Contrato (copia de `catalogo-sapi.raml`):
+  - [x] `GET /productos/pdto-5` responde 200 con el producto y su lista `tiendas` (dos tiendas: `tie-1` y `tie-3`), en la forma del ejemplo. (Ajustado el 2026-12-15: id con la regla 13 y de los datos de prueba de MDX-017.)
+  - [x] Con un producto que no existe responde 404 con `codigo: no-encontrado`.
+  - [x] Hay pruebas MUnit en verde para el 200 y el 404, con la base de datos simulada.
+- Notas: Hecha el 2026-12-16 (commit `c5109e7`): reutiliza `select-productos-sub-flow` y `build-obj-productos-sub-flow` (opción A); 2 MUnit en verde y prueba manual con pdto-5, pdto-2 y pdto-22. Estimada contra MDX-011 (igual). Depende de MDX-017. RAML: `../contratos/raml/system/catalogo-sapi/catalogo-sapi.raml`; tipos en `../contratos/raml/comun/tipos/catalogo.raml`. Refinada el 2026-11-19. Contrato (copia de `catalogo-sapi.raml`):
 
   | | |
   |---|---|
@@ -291,22 +291,22 @@ Hecha el 2026-12-11: actualizar-cadena-sub-flow (implementation/cadena.xml) rech
 
 ### MDX-020 · catalogo-sapi: POST /productos
 - Tipo: historia
-- Estado: en curso
+- Estado: hecha
 - Puntos: 5
 - Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-16
 - Historia: Como gestionar-catalogo-papi quiero guardar un producto nuevo, uno por llamada, con `clave` opcional para no duplicarlo al retomar una carga (201, o 200 si ya existía).
 - Criterios de aceptación:
-  - [ ] Con `nombre`, `descripcion`, `precio` y `tiendas`, responde 201 con el producto y su `id_producto` con la forma `pdto-<número>` (regla 13).
-  - [ ] Si un elemento de `tiendas` no trae `agotado` o `estado`, se guarda `agotado: false` y `estado: activo`.
-  - [ ] Si falta `nombre`, `descripcion`, `precio` o `tiendas`, responde 400 `solicitud-invalida`.
-  - [ ] `"tiendas": []` responde 400 (mínimo una tienda, `minItems: 1` en el tipo).
-  - [ ] Con una `clave` nueva (`carga-77-12`) crea el producto (201); con la misma `clave` otra vez responde 200 con el producto ya guardado y no crea otro.
-  - [ ] Sin `clave` (alta uno por uno desde el portal) siempre crea (201).
-  - [ ] Hay pruebas MUnit en verde para el 201, el 200 por clave repetida y dos 400, con la base de datos simulada.
-- Notas: Se usa en dos casos: el gerente crea un producto desde el portal (sin `clave`) y el procesamiento de la carga, una llamada por fila (con `clave carga-77-{fila}`). Retomar una carga = empezar desde la fila 1 sin duplicar: las filas ya hechas responden 200. `catalogo-sapi` no revisa si el producto ya existe en la cadena: eso lo hace `gestionar-catalogo-papi` antes (decisión 52). Mínimo una tienda: decisión de ella (2026-11-19). Estimada contra MDX-008 (más grande: dos tablas y la idempotencia por `clave`). Depende de MDX-017. RAML: `../contratos/raml/system/catalogo-sapi/catalogo-sapi.raml`; tipos en `../contratos/raml/comun/tipos/catalogo.raml`. Refinada el 2026-11-19. Contrato (copia de `catalogo-sapi.raml`):
+  - [x] Con `nombre`, `descripcion`, `precio` y `tiendas`, responde 201 con el producto y su `id_producto` con la forma `pdto-<número>` (regla 13).
+  - [x] Si un elemento de `tiendas` no trae `agotado` o `estado`, se guarda `agotado: false` y `estado: activo`.
+  - [x] Si falta `nombre`, `descripcion`, `precio` o `tiendas`, responde 400 `solicitud-invalida`.
+  - [x] `"tiendas": []` responde 400 (mínimo una tienda, `minItems: 1` en el tipo).
+  - [x] Con una `clave` nueva (`carga-77-12`) crea el producto (201); con la misma `clave` otra vez responde 200 con el producto ya guardado y no crea otro.
+  - [x] Sin `clave` (alta uno por uno desde el portal) siempre crea (201).
+  - [x] Hay pruebas MUnit en verde para el 201, el 200 por clave repetida y dos 400, con la base de datos simulada.
+- Notas: Hecha el 2026-12-16. Decisiones de ella: Try con transacción (`ALWAYS_BEGIN`) para el producto y sus tiendas; `ON CONFLICT (clave) DO NOTHING` sin Select previo (affectedRows 1 = 201, 0 = 200); el 201 se arma en memoria y solo el 200 lee la base; las operaciones de base de datos van sin target y el target va en el `flow-ref`. 5 MUnit en verde y prueba manual (pdto-100 con clave, pdto-103 sin clave). Un `id_en_cadena` repetido en la misma cadena da 500 por `UNIQUE`: lo revisa antes `gestionar-catalogo-papi`. La carga por lotes quedó como mejora 6 en `notas-de-mejora.md`. Se usa en dos casos: el gerente crea un producto desde el portal (sin `clave`) y el procesamiento de la carga, una llamada por fila (con `clave carga-77-{fila}`). Retomar una carga = empezar desde la fila 1 sin duplicar: las filas ya hechas responden 200. `catalogo-sapi` no revisa si el producto ya existe en la cadena: eso lo hace `gestionar-catalogo-papi` antes (decisión 52). Mínimo una tienda: decisión de ella (2026-11-19). Estimada contra MDX-008 (más grande: dos tablas y la idempotencia por `clave`). Depende de MDX-017. RAML: `../contratos/raml/system/catalogo-sapi/catalogo-sapi.raml`; tipos en `../contratos/raml/comun/tipos/catalogo.raml`. Refinada el 2026-11-19. Contrato (copia de `catalogo-sapi.raml`):
 
   | | |
   |---|---|

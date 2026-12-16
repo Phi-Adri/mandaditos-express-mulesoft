@@ -10,7 +10,7 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 	<error-handler name="global-handle-error">
 
 		<!-- 400: lo que APIkit rechaza contra el contrato -->
-		<on-error-propagate type="APIKIT:BAD_REQUEST">
+		<on-error-propagate type="APIKIT:BAD_REQUEST, MDX:SOLICITUD_INVALIDA" enableNotifications="true" logException="true">
 			<ee:transform doc:name="Error 400">
 				<ee:message>
 					<ee:set-payload><![CDATA[%dw 2.0
