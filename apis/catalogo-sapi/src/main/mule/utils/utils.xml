@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<sub-flow name="build-obj-productos-sub-flow" doc:id="920183f4-90f0-4cbd-802a-fe4b9d4bb2ec" >
+		<ee:transform doc:name="build-obj-productos" doc:id="cc19189b-8d8b-4d5a-951c-fef4daac602e" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json skipNullOn="everywhere"
+---
+(vars.productos groupBy $.id_producto) 
+pluck ((filas, id) -> {
+    id_producto: id as String,
+    tiendas: filas map { id_tienda: $.id_tienda, agotado: $.agotado, estado: $.estado },
+    nombre: filas[0].nombre,
+    descripcion: filas[0].descripcion,
+    imagen: filas[0].imagen,
+    precio: filas[0].precio,
+    id_en_cadena: filas[0].id_en_cadena,
+    id_cadena: filas[0].id_cadena
+})]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</sub-flow>
+</mule>

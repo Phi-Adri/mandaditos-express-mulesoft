@@ -5,7 +5,7 @@
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
 	<sub-flow name="obtener-productos-sub-flow" doc:id="4dda29b8-6b04-4644-870d-66890d14bea2" >
-		<logger level="INFO" doc:name="inicio" doc:id="76e24f6a-23ab-4c78-8786-a7f8acef3185" message='#["GET /productos | inicio  | correlacion: " ++ correlationId]'/>
+		<logger level="INFO" doc:name="inicio" doc:id="76e24f6a-23ab-4c78-8786-a7f8acef3185" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /productos | inicio | filtros: " ++ write(attributes.queryParams, "application/json") ++ " | correlacion: " ++ correlationId]'/>
 		<ee:transform doc:name="var filtros" doc:id="f50c3d52-f838-4b52-a719-f8e72ad878b9" >
 			<ee:message >
 			</ee:message>
@@ -22,24 +22,35 @@ output application/java
 			</ee:variables>
 		</ee:transform>
 		<flow-ref doc:name="select-productos-sub-flow" doc:id="db512e51-0345-4bd2-9546-1f31c28ee89d" name="select-productos-sub-flow" target="productos"/>
-		<ee:transform doc:name="build-obj" doc:id="4ab05180-3835-4e45-9e39-d791edeb5333" >
-			<ee:message >
-				<ee:set-payload ><![CDATA[%dw 2.0
-output application/json skipNullOn="everywhere"
----
-(vars.productos groupBy $.id_producto) 
-pluck ((filas, id) -> {
-    id_producto: id as String,
-    tiendas: filas map { id_tienda: $.id_tienda, agotado: $.agotado, estado: $.estado },
-    nombre: filas[0].nombre,
-    descripcion: filas[0].descripcion,
-    imagen: filas[0].imagen,
-    precio: filas[0].precio,
-    id_en_cadena: filas[0].id_en_cadena,
-    id_cadena: filas[0].id_cadena
-})]]></ee:set-payload>
-			</ee:message>
-		</ee:transform>
+		<flow-ref doc:name="build-obj-productos-sub-flow" doc:id="a52a47e6-c463-4724-8012-c472c139ed37" name="build-obj-productos-sub-flow"/>
 		<logger level="INFO" doc:name="fin" doc:id="7cb6e9a0-0d77-458e-bbc0-cea63e632e69" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /productos | fin 200 | size: " ++ (sizeOf(payload) as String) ++ " | correlacion: " ++ correlationId]'/>
+	</sub-flow>
+	<sub-flow name="obtener-producto-por-id-sub-flow" doc:id="935afd9e-d9e2-48a4-ba2b-db2be699e78b" >
+		<logger level="INFO" doc:name="inicio" doc:id="acf7a4a1-5ee1-4dcf-bf8e-37684c734329" message="#[%dw 2.0&#10;output application/java&#10;---&#10;&quot;GET /productos/&quot; ++ (attributes.uriParams.'id_producto' default &quot;nothing&quot;) ++ &quot; | inicio | filtros: &quot; ++ write(attributes.queryParams, &quot;application/json&quot;) ++ &quot; | correlacion: &quot; ++ correlationId]" />
+		<ee:transform doc:name="var filtros" doc:id="7866085d-9217-40b5-901b-36f1c9c9c89f">
+			<ee:message />
+			<ee:variables>
+				<ee:set-variable variableName="filtros"><![CDATA[%dw 2.0
+output application/java
+---
+{ 
+	id_tienda: null ,
+	ids: attributes.uriParams.id_producto, 
+	id_cadena: null, 
+	id_en_cadena: null
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="select-productos-sub-flow" doc:id="ecda53b1-251b-4eca-af58-1173575287e8" name="select-productos-sub-flow" target="productos" />
+		<choice doc:name="is-productos-size-major-to-0" doc:id="88e8113d-5e3f-4897-9447-33eb52e366a4">
+			<when expression="#[sizeOf(vars.productos) == 0]">
+				<raise-error doc:name="MDX:NO_ENCONTRADO" doc:id="e9e5f918-128e-4f39-a1e3-3530f1aa6c91" type="MDX:NO_ENCONTRADO" description="El producto pedido no existe." />
+			</when>
+			<otherwise>
+				<flow-ref doc:name="build-obj-productos-sub-flow" doc:id="b2f08a22-c00f-4774-9074-170b6a98e9d0" name="build-obj-productos-sub-flow" />
+				<set-payload value="#[payload[0]]" doc:name="producto" doc:id="14291908-4928-4f2c-aa1d-88950fabc4b7" />
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="fin" doc:id="1df8c506-0d77-45bd-9b63-cc06f741d33f" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"GET /productos/" ++ payload.id_producto ++ " | fin 200 | correlacion: " ++ correlationId]' />
 	</sub-flow>
 </mule>

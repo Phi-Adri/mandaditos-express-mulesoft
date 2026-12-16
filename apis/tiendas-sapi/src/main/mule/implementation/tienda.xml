@@ -89,7 +89,7 @@ output application/json skipNullOn="everywhere"
 		<flow-ref doc:name="update-tienda-sub-flow" doc:id="fc82a4c3-b002-4fd0-bba8-e14626e0447b" name="update-tienda-sub-flow"/>
 		<choice doc:name="is-affectedRows-equal-to-0" doc:id="feb9dee2-e4b6-4750-8a10-392338d2484b" >
 			<when expression="#[vars.responseUpdate.affectedRows == 0]" >
-				<raise-error doc:name="Raise error" doc:id="57e1a485-6386-4975-9238-4fde426c0dba" type="MDX:NO_ENCONTRADO" description="La tienda pedida no existe." />
+				<raise-error doc:name="MDX:NO_ENCONTRADO" doc:id="57e1a485-6386-4975-9238-4fde426c0dba" type="MDX:NO_ENCONTRADO" description="La tienda pedida no existe." />
 			</when>
 			<otherwise >
 				<flow-ref doc:name="select-tiendas-por-ids-sub-flow" doc:id="07c11fcf-2142-4307-a1ff-b5975347f905" name="select-tiendas-por-ids-sub-flow" target="tiendas" />

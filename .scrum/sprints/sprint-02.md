@@ -8,6 +8,8 @@
 Capacidad: 60 bloques (10 días hábiles × 6 bloques en una sola ventana; festivo el 8-dic; el 16-dic cita en la mañana, se trabaja en la tarde). Velocidad de referencia: 25 (sprint 1). MDX-011 va antes que MDX-010 por ser la más parecida a la de clientes. En MDX-009 los scripts SQL los escribe ella (repaso del 4-dic: `IF NOT EXISTS` y `ON CONFLICT` por fijar). Riesgo: en el sprint 1, MDX-006 y MDX-008 (8 puntos) tomaron unos 4 días; ahora se reutiliza la plantilla. Si se aprieta, salen primero MDX-017 y MDX-018 (no afectan el objetivo); si sobra tiempo, MDX-019 en adelante como cambio de alcance. Acciones de la retro del sprint 1: bloque limpio y pausa activa.
 
 ## Cambios de alcance
+- 2026-12-15: entra MDX-019 (GET /productos/{id_producto}, 2 puntos). Razón: el compromiso de 25 puntos se cumplió el 14-dic y quedan días del sprint; decisión de ella en la daily. No cambia el objetivo.
+- 2026-12-16: entra MDX-020 (POST /productos, 5 puntos). Razón: MDX-019 terminada y quedan días; decisión de ella. No cambia el objetivo.
 
 ## Dailies
 ### 2026-12-09
@@ -30,6 +32,11 @@ Capacidad: 60 bloques (10 días hábiles × 6 bloques en una sola ventana; festi
 - Haré: terminar MDX-017 (datos de prueba, repaso del script, pendientes de configuración) e iniciar MDX-018 (GET /productos).
 - Bloqueos: ninguno nuevo. Hoy clase de inglés a las 15:00 (recordatorios programados para el 14, 15, 16 y 17-dic). El impedimento 1 sigue abierto.
 - Bloques: 11-dic: 4 completos y 1 cortado, unos 2 h 16 min (de `bloques.md`). Sprint: 19 de 25 puntos; quedan 6 días hábiles (14 al 21-dic) y 6 puntos (MDX-017, 018).
+### 2026-12-15
+- Hice (14-dic): MDX-017 hecha (datos de prueba reescritos, repaso del script 9 de 9) y MDX-018 hecha (GET /productos, 6 MUnit en verde). `queryParamsStrictValidation="true"` en todas las System; MUnit de `clientes-sapi` y `tiendas-sapi` en verde tras el cambio; commits `9f80348` y `5f18f97`.
+- Haré: MDX-019 (GET /productos/{id_producto}), como cambio de alcance.
+- Bloqueos: de tiempo: hoy está con sus hijos, no más de 3 bloques. Cabe dentro del impedimento 1 (disponibilidad).
+- Bloques: 14-dic: en `bloques.md` solo hay 1 bloque completo (14:24–14:54, 30 min); el resto del día no se cronometró. Sprint: 25 de 25 puntos (compromiso cumplido); con MDX-019, 25 de 27; quedan 5 días hábiles (15 al 21-dic).
 
 ## Impedimentos
 | # | Desde | Qué bloquea | Historia | Acción siguiente | Estado |

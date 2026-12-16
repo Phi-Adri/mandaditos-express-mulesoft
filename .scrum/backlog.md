@@ -266,15 +266,15 @@ Hecha el 2026-12-11: actualizar-cadena-sub-flow (implementation/cadena.xml) rech
 
 ### MDX-019 · catalogo-sapi: GET /productos/{id_producto}
 - Tipo: historia
-- Estado: lista
+- Estado: en curso
 - Puntos: 2
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
 - Cerrada: —
 - Historia: Como Process API quiero leer un producto para ver sus datos completos.
 - Criterios de aceptación:
-  - [ ] `GET /productos/12` responde 200 con el producto y su lista `tiendas`, en la forma del ejemplo.
+  - [ ] `GET /productos/pdto-5` responde 200 con el producto y su lista `tiendas` (dos tiendas: `tie-1` y `tie-3`), en la forma del ejemplo. (Ajustado el 2026-12-15: id con la regla 13 y de los datos de prueba de MDX-017.)
   - [ ] Con un producto que no existe responde 404 con `codigo: no-encontrado`.
   - [ ] Hay pruebas MUnit en verde para el 200 y el 404, con la base de datos simulada.
 - Notas: Estimada contra MDX-011 (igual). Depende de MDX-017. RAML: `../contratos/raml/system/catalogo-sapi/catalogo-sapi.raml`; tipos en `../contratos/raml/comun/tipos/catalogo.raml`. Refinada el 2026-11-19. Contrato (copia de `catalogo-sapi.raml`):
@@ -291,9 +291,9 @@ Hecha el 2026-12-11: actualizar-cadena-sub-flow (implementation/cadena.xml) rech
 
 ### MDX-020 · catalogo-sapi: POST /productos
 - Tipo: historia
-- Estado: lista
+- Estado: en curso
 - Puntos: 5
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
 - Cerrada: —

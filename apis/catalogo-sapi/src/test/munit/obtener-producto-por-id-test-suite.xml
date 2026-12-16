@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="obtener-producto-por-id-test-suite.xml" />
+
+	<!-- Para la prueba que llama a la API por HTTP (pasa por el Listener y el manejador de main).
+		Nombre propio: Studio revisa los nombres globales en todo el proyecto. -->
+	<http:request-config name="Llamar-a-catalogo-sapi-obtener-producto-por-id">
+		<http:request-connection host="localhost" port="${http.port}" />
+	</http:request-config>
+
+	<!-- ===================================================================================
+		MDX-019: GET /productos/{id_producto}. Diseño que suponen estas pruebas (opción A,
+		elegida por ella el 2026-12-15: reutilizar lo de MDX-018):
+		  1. Un Transform guarda vars.filtros = { id_tienda: null, ids: <id_producto de la ruta>,
+		     id_cadena: null, id_en_cadena: null } (la misma forma que en GET /productos).
+		  2. Se llama al MISMO select-productos-sub-flow, con target "productos"
+		     (por eso el simulacro devuelve el PAYLOAD del Select "Select-productos").
+		  3. Se llama al build-obj, sacado a su propio sub-flow para que lo usen los dos GET:
+		     junta las filas por id_producto y devuelve una LISTA de Producto.
+		  4. Si la lista está vacía: Raise Error MDX:NO_ENCONTRADO → la rama 404 del manejador
+		     global (hay que agregar MDX:NO_ENCONTRADO a esa rama, como en clientes-sapi).
+		     Si no: el payload es el primer elemento, [0] (un objeto, no una lista).
+		Qué NO prueban: que el SQL filtre bien (la base está simulada). Eso se prueba a mano en
+		Postman con pdto-5 y pdto-99 (db/catalogo/02-datos-prueba.sql).
+		Ojo: después del cambio, la suite de MDX-018 (obtener-productos-test-suite.xml) debe
+		seguir en verde: el build-obj cambió de lugar, no de lo que hace.
+		=================================================================================== -->
+
+	<!-- Criterio 1: GET /productos/pdto-5 responde el producto como UN objeto, con su lista
+		tiendas completa (dos filas del Select → un producto con dos tiendas). -->
+	<munit:test name="producto-que-existe-responde-un-objeto-con-sus-tiendas"
+		description="GET /productos/pdto-5: dos filas del Select se vuelven un solo Producto">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-productos con pdto-5" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[
+							{ id_producto: "pdto-5", nombre: "Leche", descripcion: "Bolsa de 1 litro", imagen: null,
+							  precio: 4500, id_en_cadena: null, id_cadena: null, id_tienda: "tie-1", agotado: false, estado: "activo" },
+							{ id_producto: "pdto-5", nombre: "Leche", descripcion: "Bolsa de 1 litro", imagen: null,
+							  precio: 4500, id_en_cadena: null, id_cadena: null, id_tienda: "tie-3", agotado: false, estado: "activo" }
+						]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada GET /productos/pdto-5">
+				<munit:attributes value='#[{ uriParams: { id_producto: "pdto-5" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="GET /productos/{id_producto}" name="get:\productos\(id_producto):catalogo-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call doc:name="Usa Select-productos una vez" processor="db:select" times="1">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+			<munit-tools:assert-that doc:name="El id va en el filtro ids" expression="#[vars.filtros]"
+				is='#[MunitTools::equalTo({ id_tienda: null, ids: "pdto-5", id_cadena: null, id_en_cadena: null })]'
+				message="El id_producto de la ruta no llega al Select como filtro ids (y los demás en null)" />
+			<!-- Valor esperado escrito a mano: un Producto del contrato (producto.raml), NO una lista -->
+			<munit-tools:assert-that doc:name="Un objeto igual al contrato" expression="#[payload]"
+				is='#[MunitTools::equalTo(
+					{ id_producto: "pdto-5",
+					  tiendas: [{ id_tienda: "tie-1", agotado: false, estado: "activo" },
+					            { id_tienda: "tie-3", agotado: false, estado: "activo" }],
+					  nombre: "Leche", descripcion: "Bolsa de 1 litro", precio: 4500 }
+				)]'
+				message="No sale un solo producto con sus dos tiendas y la forma del contrato" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Criterio 2: GET /productos/pdto-99 (no existe) responde 404 con codigo no-encontrado.
+		Por HTTP, para ver el código y el cuerpo que recibe quien llama. -->
+	<munit:test name="producto-que-no-existe-responde-404"
+		description="GET /productos/pdto-99 responde 404 no-encontrado">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="catalogo-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Select-productos sin filas" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[[]]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="GET /api/v1/productos/pdto-99" method="GET" config-ref="Llamar-a-catalogo-sapi-obtener-producto-por-id"
+				path="/api/v1/productos/pdto-99" sendCorrelationId="NEVER">
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-404" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Código 404" expression="#[attributes.statusCode]"
+				is="#[MunitTools::equalTo(404)]" message="Un producto que no existe debe dar 404" />
+			<munit-tools:assert-that doc:name="Cuerpo Error no-encontrado" expression="#[payload]"
+				is='#[MunitTools::equalTo({ codigo: "no-encontrado", mensaje: "El recurso pedido no existe.", correlacion: "prueba-404" })]'
+				message="El 404 no trae la estructura Error con codigo no-encontrado" />
+		</munit:validation>
+	</munit:test>
+</mule>

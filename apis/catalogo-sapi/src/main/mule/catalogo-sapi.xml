@@ -150,31 +150,7 @@ output application/json
         </ee:transform>
     </flow>
     <flow name="get:\productos\(id_producto):catalogo-sapi-config">
-        <ee:transform doc:name="Transform Message">
-            <ee:variables>
-                <ee:set-variable variableName="id_producto">attributes.uriParams.'id_producto'</ee:set-variable>
-            </ee:variables>
-        </ee:transform>
-        <ee:transform doc:name="Transform Message">
-            <ee:message>
-                <ee:set-payload><![CDATA[%dw 2.0
-output application/json
----
-{
-  id_producto: "12",
-  tiendas: [
-    {
-      id_tienda: "A",
-      agotado: false,
-      estado: "activo"
-    }
-  ],
-  nombre: "Pan",
-  descripcion: "Pan fresco del día",
-  precio: 2500
-} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
-            </ee:message>
-        </ee:transform>
+		<flow-ref doc:name="obtener-producto-por-id-sub-flow" doc:id="47cc4f08-ac70-4f35-b812-e34995201632" name="obtener-producto-por-id-sub-flow"/>
     </flow>
     <flow name="post:\cargas:application\json:catalogo-sapi-config">
         <ee:transform doc:name="Transform Message">
