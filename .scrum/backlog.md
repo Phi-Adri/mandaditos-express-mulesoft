@@ -321,20 +321,20 @@ Hecha el 2026-12-11: actualizar-cadena-sub-flow (implementation/cadena.xml) rech
 
 ### MDX-021 · catalogo-sapi: PATCH /productos/{id_producto}
 - Tipo: historia
-- Estado: lista
+- Estado: hecha
 - Puntos: 2
-- Sprint: —
+- Sprint: 2
 - Épica: System APIs
 - Creada: 2026-11-18
-- Cerrada: —
+- Cerrada: 2026-12-17
 - Historia: Como gestionar-catalogo-papi quiero cambiar nombre, descripción, imagen o precio para mantener el catálogo al día (precio único en todas las tiendas, decisión 52).
 - Criterios de aceptación:
-  - [ ] `PATCH /productos/12` con `{ "precio": 2700 }` responde 200 con el producto completo y solo cambia el precio (para todas sus tiendas).
-  - [ ] Se pueden enviar varios campos juntos (`nombre`, `descripcion`, `imagen`, `precio`).
-  - [ ] Si trae `tiendas`, `id_cadena`, `id_en_cadena`, `clave` o `id_producto`, responde 400 y no cambia nada.
-  - [ ] Con un producto que no existe responde 404.
-  - [ ] Hay pruebas MUnit en verde para el 200, un 400 y el 404, con la base de datos simulada.
-- Notas: Las tiendas se cambian con MDX-022 y MDX-023, no aquí. Estimada contra MDX-016 (igual). Depende de MDX-017. RAML: `../contratos/raml/system/catalogo-sapi/catalogo-sapi.raml`; tipos en `../contratos/raml/comun/tipos/catalogo.raml`. Refinada el 2026-11-19. Contrato (copia de `catalogo-sapi.raml`):
+  - [x] `PATCH /productos/pdto-5` con `{ "precio": 2700 }` responde 200 con el producto completo y solo cambia el precio (para todas sus tiendas). (Ajustado el 2026-12-17: id con la regla 13 y de los datos de prueba de MDX-017.)
+  - [x] Se pueden enviar varios campos juntos (`nombre`, `descripcion`, `imagen`, `precio`).
+  - [x] Si trae `tiendas`, `id_cadena`, `id_en_cadena`, `clave` o `id_producto`, responde 400 y no cambia nada.
+  - [x] Con un producto que no existe responde 404.
+  - [x] Hay pruebas MUnit en verde para el 200, un 400 y el 404, con la base de datos simulada.
+- Notas: Hecha el 2026-12-17: 4 MUnit en verde (200 solo precio, varios campos, 400 por cada campo que no se cambia, 404); prueba manual con `pdto-2` y `pdto-5` (precio 4000 en `tie-1` y `tie-3`); `precio: null` lo rechaza APIkit (400). Las tiendas se cambian con MDX-022 y MDX-023, no aquí. Estimada contra MDX-016 (igual). Depende de MDX-017. RAML: `../contratos/raml/system/catalogo-sapi/catalogo-sapi.raml`; tipos en `../contratos/raml/comun/tipos/catalogo.raml`. Refinada el 2026-11-19. Contrato (copia de `catalogo-sapi.raml`):
 
   | | |
   |---|---|

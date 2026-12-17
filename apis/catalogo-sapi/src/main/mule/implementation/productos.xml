@@ -163,4 +163,59 @@ output application/java
 		</choice>
 		<logger level="INFO" doc:name="fin" doc:id="15d1b183-3b9b-4a5c-a07b-9139a23e2cc5" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"POST /productos | fin  | correlacion: " ++ correlationId ++ " | httpstatus: " ++ (vars.httpStatus as String) ++ " | id_producto creada: "++ (payload.id_producto as String)]' />
 	</sub-flow>
+	<sub-flow name="actualizar-producto-sub-flow" doc:id="62f39520-ba0d-41fc-8167-7516a418eff4" >
+		<logger level="INFO" doc:name="inicio" doc:id="bc5e33b5-24fa-4a34-b6c1-65ce7cf35e11" message='#["PATCH /productos | inicio | correlacion: " ++ correlationId ++ " | id_producto a actualizar: "++ (attributes.uriParams.id_producto as String)]' />
+		<ee:transform doc:name="var id_producto" doc:id="5cb77d90-f975-48ee-a074-5325627873c1">
+			<ee:variables>
+				<ee:set-variable variableName="id_producto"><![CDATA[attributes.uriParams.'id_producto']]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<choice doc:name="exists-a-field-does-not-change" doc:id="0c8ac7d2-f942-49fc-a075-ac890f3bb601" >
+			<when expression="#[!isEmpty(payload.tiendas) or !isEmpty(payload.id_cadena) or !isEmpty(payload.id_en_cadena) or !isEmpty(payload.clave) or !isEmpty(payload.id_producto)]" >
+				<raise-error doc:name="MDX:SOLICITUD_INVALIDA" doc:id="fad4cbe4-91c5-412e-9b2f-06cb5bc0c579" type="MDX:SOLICITUD_INVALIDA" description="Campos tiendas, id_cadena, id_en_cadena, clave o id_producto no deben venir en el cuerpo del mensaje." />
+			</when>
+		</choice>
+		<ee:transform doc:name="var datos_producto" doc:id="01a616b7-d1b1-400a-9f5a-3cdeb9a1dfd9">
+			<ee:message />
+			<ee:variables>
+				<ee:set-variable variableName="datos_producto"><![CDATA[%dw 2.0
+output application/java
+---
+{
+	id_producto : vars.id_producto,
+	nombre: if (!isEmpty(payload.nombre)) payload.nombre else null,
+	descripcion:if (!isEmpty( payload.descripcion)) payload.descripcion else null,
+	imagen: if (!isEmpty(payload.imagen)) payload.imagen else null,
+	precio: if (payload.precio != null) payload.precio else null
+  
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="update-producto-sub-flow" doc:id="a38f2331-0e34-4ffe-acc3-30157b0992e8" name="update-producto-sub-flow" target="responseUpdate"/>
+		<choice doc:name="is-empty-responseUpdate.affectedRows" doc:id="6fcf7c81-2610-4d7d-8995-4f9212bee591" >
+			<when expression="#[vars.responseUpdate.affectedRows == 0]" >
+				<raise-error doc:name="MDX:NO_ENCONTRADO" doc:id="69e0009e-586f-4fc2-8087-5264a7106dce" type="MDX:NO_ENCONTRADO" description="El producto a actualizar no existe." />
+			</when>
+			<otherwise>
+				<ee:transform doc:name="var filtros" doc:id="3c813d30-c304-46c9-84db-2c3c3c5ca447" >
+					<ee:message />
+					<ee:variables >
+						<ee:set-variable variableName="filtros" ><![CDATA[%dw 2.0
+output application/java
+---
+{ 
+	id_tienda: null ,
+	ids: vars.id_producto, 
+	id_cadena: null, 
+	id_en_cadena: null
+}]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+				<flow-ref doc:name="select-productos-sub-flow" doc:id="71b734f5-5ca3-4f7d-82b6-1f8d4f0e29d3" name="select-productos-sub-flow" target="productos" />
+				<flow-ref doc:name="build-obj-productos-sub-flow" doc:id="2c56382f-0393-4f5d-8746-5e41af55fe75" name="build-obj-productos-sub-flow" />
+				<set-payload value="#[payload[0]]" doc:name="producto" doc:id="3f0b5d9d-caba-4a66-8918-0b4c4c4ee6bb" />
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="fin" doc:id="afffcd46-8092-42ee-a176-018d2fafad9b" message='#[%dw 2.0&#10;output application/java&#10;---&#10;"PATCH /productos | fin | 200 | correlacion: " ++ correlationId ++ " | id_producto actualizado: " ++ payload.id_producto]'/>
+	</sub-flow>
 </mule>

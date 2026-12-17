@@ -43,4 +43,14 @@ ON CONFLICT (clave) DO NOTHING]]></db:sql>
 VALUES (:id_producto, :id_tienda, :agotado, :estado)]]></db:sql>
 		</db:bulk-insert>
 	</sub-flow>
+	<sub-flow name="update-producto-sub-flow" doc:id="21a6bda0-68ac-4c7f-ae2f-3f79fe1616a4" >
+		<db:update doc:name="Update-producto" doc:id="f6fbcef1-6323-4530-be76-c04bc3bdeec2" config-ref="Database_Config">
+			<db:sql ><![CDATA[UPDATE productos SET nombre    = COALESCE(:nombre, nombre),
+                   descripcion = COALESCE(:descripcion, descripcion),
+                   imagen   = COALESCE(:imagen, imagen),
+                   precio    = COALESCE(:precio, precio)
+ WHERE id_producto = :id_producto]]></db:sql>
+			<db:input-parameters ><![CDATA[#[vars.datos_producto]]]></db:input-parameters>
+		</db:update>
+	</sub-flow>
 </mule>

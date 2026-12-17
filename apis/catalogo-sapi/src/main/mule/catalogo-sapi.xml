@@ -64,16 +64,16 @@ output application/json
         </ee:transform>
     </flow>
     <flow name="patch:\productos\(id_producto):application\json:catalogo-sapi-config">
-        <ee:transform doc:name="Transform Message">
+        <!-- [STUDIO:"Transform Message"]<ee:transform doc:name="Transform Message">
             <ee:variables>
                 <ee:set-variable variableName="id_producto">attributes.uriParams.'id_producto'</ee:set-variable>
             </ee:variables>
-        </ee:transform>
-        <ee:transform doc:name="Transform Message">
+        </ee:transform> [STUDIO] -->
+        <!-- [STUDIO:"Transform Message"]<ee:transform doc:name="Transform Message">
             <ee:message>
                 <ee:set-payload><![CDATA[%dw 2.0
 output application/json
----
+&#45;&#45;-
 {
   id_producto: "12",
   tiendas: [
@@ -82,13 +82,14 @@ output application/json
       agotado: false,
       estado: "activo"
     }
-  ],
+  &#93;,
   nombre: "Pan",
   descripcion: "Pan fresco del día",
   precio: 2700
-} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+} as Object {encoding: "UTF-8", mediaType: "application/json"}&#93;&#93;></ee:set-payload>
             </ee:message>
-        </ee:transform>
+        </ee:transform> [STUDIO] -->
+		<flow-ref doc:name="actualizar-producto-sub-flow" doc:id="7398dcf1-5167-4dd7-826f-da25e1d73051" name="actualizar-producto-sub-flow"/>
     </flow>
     <flow name="patch:\productos\(id_producto)\tiendas\(id_tienda):application\json:catalogo-sapi-config">
         <ee:transform doc:name="Transform Message">

@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="actualizar-producto-test-suite.xml" />
+
+	<!-- Para las pruebas que llaman a la API por HTTP (pasan por el Listener, APIkit y el manejador de main).
+		Nombre propio: Studio revisa los nombres globales en todo el proyecto. -->
+	<http:request-config name="Llamar-a-catalogo-sapi-actualizar-producto">
+		<http:request-connection host="localhost" port="${http.port}" />
+	</http:request-config>
+
+	<!-- ===================================================================================
+		MDX-021: PATCH /productos/{id_producto}. Igual que MDX-016 (PATCH /cadenas), con la regla
+		de MDX-020 (las operaciones de base de datos van sin target; el target va en el flow-ref).
+		Diseño que suponen estas pruebas (los doc:name importan: las pruebas buscan por ellos):
+		  1. Choice: si el cuerpo trae tiendas, id_cadena, id_en_cadena, clave o id_producto
+		     → Raise Error MDX:SOLICITUD_INVALIDA (400). Las tiendas se cambian con MDX-022 y MDX-023.
+		     En el tipo Producto todos son opcionales (regla 11): APIkit los deja pasar, los frena el flujo.
+		  2. Un Transform guarda vars.datos_producto = { id_producto (de la ruta), nombre, descripcion,
+		     imagen, precio }. Lo que no vino va como null de verdad (si no, el COALESCE no lo respeta).
+		  3. db:update "Update-producto", SIN target, dentro de update-producto-sub-flow.
+		     El flow-ref le pone el target "responseUpdate" → { affectedRows }.
+		     Por eso el simulacro devuelve el PAYLOAD del Update (el flow-ref lo guarda en la variable).
+		     Solo cambia lo que viene: SET nombre = COALESCE(:nombre, nombre), ... WHERE id_producto = :id_producto.
+		  4. Si vars.responseUpdate.affectedRows == 0 → Raise Error MDX:NO_ENCONTRADO (404).
+		  5. Si no: lo mismo que GET /productos/{id}: vars.filtros con ids = el id de la ruta,
+		     select-productos-sub-flow (target "productos"), build-obj-productos-sub-flow y payload[0].
+		El id del criterio (12) se cambió por pdto-5 (regla 13 y datos de prueba de MDX-017).
+		Qué NO prueban (la base está simulada): que el SQL solo cambie lo que viene, ni que el precio
+		nuevo salga en todas las tiendas. Eso va a la prueba manual (Postman + Docker con pdto-5,
+		que está en tie-1 y tie-3).
+		=================================================================================== -->
+
+	<!-- Criterio 1: { "precio": 2700 } → 200 con el producto completo. Al Update solo le llega
+		el precio; lo demás va en null (así el COALESCE deja lo que estaba). -->
+	<munit:test name="solo-precio-responde-200-con-el-producto"
+		description="PATCH /productos/pdto-5 con precio 2700: 200 con el Producto completo y solo el precio para el Update">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-producto (1 fila)" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-producto" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[{ affectedRows: 1, generatedKeys: {} }]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Simula Select-productos con pdto-5 (precio nuevo)" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[
+							{ id_producto: "pdto-5", nombre: "Leche", descripcion: "Bolsa de 1 litro", imagen: null,
+							  precio: 2700, id_en_cadena: null, id_cadena: null, id_tienda: "tie-1", agotado: false, estado: "activo" },
+							{ id_producto: "pdto-5", nombre: "Leche", descripcion: "Bolsa de 1 litro", imagen: null,
+							  precio: 2700, id_en_cadena: null, id_cadena: null, id_tienda: "tie-3", agotado: false, estado: "activo" }
+						]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada PATCH /productos/pdto-5 (precio)">
+				<munit:payload mediaType="application/json" value='#[output application/json --- { precio: 2700 }]' />
+				<munit:attributes value='#[{ uriParams: { id_producto: "pdto-5" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="PATCH /productos/{id_producto}" name="patch:\productos\(id_producto):application\json:catalogo-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call doc:name="Se llamó una vez al Update" processor="db:update" times="1">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-producto" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+			<munit-tools:assert-that doc:name="Al Update solo le llega el precio" expression="#[vars.datos_producto]"
+				is='#[MunitTools::equalTo({ id_producto: "pdto-5", nombre: null, descripcion: null, imagen: null, precio: 2700 })]'
+				message="vars.datos_producto no trae el id de la ruta, el precio y lo demás en null" />
+			<munit-tools:assert-that doc:name="Lee el producto por su id" expression="#[vars.filtros]"
+				is='#[MunitTools::equalTo({ id_tienda: null, ids: "pdto-5", id_cadena: null, id_en_cadena: null })]'
+				message="Después del Update no se lee el producto con el filtro ids = id de la ruta" />
+			<munit-tools:assert-that doc:name="Código 200" expression="#[vars.httpStatus default 200]"
+				is="#[MunitTools::equalTo(200)]" message="PATCH /productos no responde 200 (vars.httpStatus)" />
+			<!-- Valor esperado escrito a mano: un Producto del contrato, NO una lista -->
+			<munit-tools:assert-that doc:name="Un objeto igual al contrato" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					id_producto: "pdto-5",
+					tiendas: [ { id_tienda: "tie-1", agotado: false, estado: "activo" },
+					           { id_tienda: "tie-3", agotado: false, estado: "activo" } ],
+					nombre: "Leche",
+					descripcion: "Bolsa de 1 litro",
+					precio: 2700
+				})]'
+				message="El producto actualizado no sale completo con la forma del contrato" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Criterio 2: nombre, descripcion, imagen y precio juntos → los cuatro llegan al Update. -->
+	<munit:test name="varios-campos-llegan-juntos-al-update"
+		description="PATCH /productos/pdto-5 con nombre, descripcion, imagen y precio: los cuatro van al Update y responde el producto">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-producto (1 fila)" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-producto" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[{ affectedRows: 1, generatedKeys: {} }]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Simula Select-productos con pdto-5 (cuatro cambios)" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value='#[[
+							{ id_producto: "pdto-5", nombre: "Leche entera", descripcion: "Bolsa de 1 litro, entera",
+							  imagen: "https://ejemplo.com/img/leche.jpg", precio: 4800, id_en_cadena: null, id_cadena: null,
+							  id_tienda: "tie-1", agotado: false, estado: "activo" }
+						]]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Llamada PATCH /productos/pdto-5 (cuatro campos)">
+				<munit:payload mediaType="application/json" value='#[output application/json --- {
+						nombre: "Leche entera",
+						descripcion: "Bolsa de 1 litro, entera",
+						imagen: "https://ejemplo.com/img/leche.jpg",
+						precio: 4800
+					}]' />
+				<munit:attributes value='#[{ uriParams: { id_producto: "pdto-5" } }]' />
+			</munit:set-event>
+			<flow-ref doc:name="PATCH /productos/{id_producto}" name="patch:\productos\(id_producto):application\json:catalogo-sapi-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Al Update le llegan los cuatro" expression="#[vars.datos_producto]"
+				is='#[MunitTools::equalTo({
+					id_producto: "pdto-5",
+					nombre: "Leche entera",
+					descripcion: "Bolsa de 1 litro, entera",
+					imagen: "https://ejemplo.com/img/leche.jpg",
+					precio: 4800
+				})]'
+				message="vars.datos_producto no trae los cuatro campos que llegaron" />
+			<munit-tools:assert-that doc:name="Cuerpo con los cuatro cambios" expression="#[payload]"
+				is='#[MunitTools::equalTo({
+					id_producto: "pdto-5",
+					tiendas: [ { id_tienda: "tie-1", agotado: false, estado: "activo" } ],
+					nombre: "Leche entera",
+					descripcion: "Bolsa de 1 litro, entera",
+					imagen: "https://ejemplo.com/img/leche.jpg",
+					precio: 4800
+				})]'
+				message="El producto con varios cambios no sale con la forma del contrato" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Criterio 3: si el cuerpo trae tiendas, id_cadena, id_en_cadena, clave o id_producto → 400
+		solicitud-invalida y no se llama al Update. Una sola prueba con For Each (como en MDX-020).
+		Cada cuerpo trae un precio válido MÁS el campo prohibido: así se ve que el 400 es por ese campo.
+		Si falla, el mensaje muestra el "campo": así se sabe cuál de los cinco no dio 400. -->
+	<munit:test name="trae-un-campo-que-no-se-cambia-responde-400"
+		description="PATCH /productos/pdto-5 con tiendas, id_cadena, id_en_cadena, clave o id_producto: 400 y sin Update">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="catalogo-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-producto (1 fila)" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-producto" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[{ affectedRows: 1, generatedKeys: {} }]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<foreach doc:name="Cada campo que no se cambia aquí" collection='#[[
+					{ campo: "tiendas",      cuerpo: { precio: 2700, tiendas: [ { id_tienda: "tie-9" } ] } },
+					{ campo: "id_cadena",    cuerpo: { precio: 2700, id_cadena: "cad-1" } },
+					{ campo: "id_en_cadena", cuerpo: { precio: 2700, id_en_cadena: "SKU-0001" } },
+					{ campo: "clave",        cuerpo: { precio: 2700, clave: "carga-1-9" } },
+					{ campo: "id_producto",  cuerpo: { precio: 2700, id_producto: "pdto-99" } }
+				]]'>
+				<set-variable doc:name="caso" variableName="caso" value="#[payload]" />
+				<http:request doc:name="PATCH /api/v1/productos/pdto-5 con un campo prohibido" method="PATCH" config-ref="Llamar-a-catalogo-sapi-actualizar-producto"
+					path="/api/v1/productos/pdto-5" sendCorrelationId="NEVER">
+					<http:body><![CDATA[#[output application/json --- vars.caso.cuerpo]]]></http:body>
+					<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-con-" ++ vars.caso.campo, "Content-Type": "application/json" }]]]></http:headers>
+					<http:response-validator>
+						<http:success-status-code-validator values="100..599" />
+					</http:response-validator>
+				</http:request>
+				<munit-tools:assert-that doc:name="400 solicitud-invalida con la correlación"
+					expression='#[output application/java --- { campo: vars.caso.campo, status: attributes.statusCode, codigo: payload.codigo, correlacion: payload.correlacion }]'
+					is='#[MunitTools::equalTo({ campo: vars.caso.campo, status: 400, codigo: "solicitud-invalida", correlacion: "prueba-con-" ++ vars.caso.campo })]'
+					message="Un PATCH con un campo que no se cambia aquí no responde 400 solicitud-invalida (mira el campo)" />
+			</foreach>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:verify-call doc:name="No se llamó al Update en ninguno de los cinco" processor="db:update" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-producto" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+
+	<!-- Criterio 4: producto que no existe → el Update no cambia ninguna fila → 404 no-encontrado,
+		y no se lee el producto. Por HTTP, para ver el código y el cuerpo que recibe quien llama. -->
+	<munit:test name="producto-inexistente-responde-404-patch"
+		description="PATCH /productos/pdto-99: 404 no-encontrado con la correlación, y sin llamar a Select-productos">
+		<munit:enable-flow-sources>
+			<munit:enable-flow-source value="catalogo-sapi-main" />
+		</munit:enable-flow-sources>
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Simula Update-producto (0 filas)" processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Update-producto" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[{ affectedRows: 0, generatedKeys: {} }]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Simula Select-productos (vacío)" processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload mediaType="application/java" value="#[[]]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<http:request doc:name="PATCH /api/v1/productos/pdto-99" method="PATCH" config-ref="Llamar-a-catalogo-sapi-actualizar-producto"
+				path="/api/v1/productos/pdto-99" sendCorrelationId="NEVER">
+				<http:body><![CDATA[#[output application/json --- { precio: 2700 }]]]></http:body>
+				<http:headers><![CDATA[#[{ client_id: "prueba", client_secret: "prueba", "X-Correlation-ID": "prueba-pdto-99-patch", "Content-Type": "application/json" }]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="100..599" />
+				</http:response-validator>
+			</http:request>
+		</munit:execution>
+		<munit:validation>
+			<!-- Valor esperado escrito a mano -->
+			<munit-tools:assert-that doc:name="404 no-encontrado con la correlación"
+				expression='#[output application/java --- { status: attributes.statusCode, codigo: payload.codigo, correlacion: payload.correlacion }]'
+				is='#[MunitTools::equalTo({ status: 404, codigo: "no-encontrado", correlacion: "prueba-pdto-99-patch" })]'
+				message="Un PATCH a un producto que no existe no responde 404 no-encontrado" />
+			<munit-tools:verify-call doc:name="No se leyó el producto" processor="db:select" times="0">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute attributeName="doc:name" whereValue="Select-productos" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+</mule>

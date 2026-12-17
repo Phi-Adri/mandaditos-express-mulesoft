@@ -10,6 +10,7 @@ Capacidad: 60 bloques (10 días hábiles × 6 bloques en una sola ventana; festi
 ## Cambios de alcance
 - 2026-12-15: entra MDX-019 (GET /productos/{id_producto}, 2 puntos). Razón: el compromiso de 25 puntos se cumplió el 14-dic y quedan días del sprint; decisión de ella en la daily. No cambia el objetivo.
 - 2026-12-16: entra MDX-020 (POST /productos, 5 puntos). Razón: MDX-019 terminada y quedan días; decisión de ella. No cambia el objetivo.
+- 2026-12-17: entra MDX-021 (PATCH /productos/{id_producto}, 2 puntos). Razón: MDX-020 terminada y quedan días; decisión de ella en la daily. No cambia el objetivo.
 
 ## Dailies
 ### 2026-12-09
@@ -37,6 +38,12 @@ Capacidad: 60 bloques (10 días hábiles × 6 bloques en una sola ventana; festi
 - Haré: MDX-019 (GET /productos/{id_producto}), como cambio de alcance.
 - Bloqueos: de tiempo: hoy está con sus hijos, no más de 3 bloques. Cabe dentro del impedimento 1 (disponibilidad).
 - Bloques: 14-dic: en `bloques.md` solo hay 1 bloque completo (14:24–14:54, 30 min); el resto del día no se cronometró. Sprint: 25 de 25 puntos (compromiso cumplido); con MDX-019, 25 de 27; quedan 5 días hábiles (15 al 21-dic).
+### 2026-12-17
+- Hice (15 y 16-dic): MDX-019 (GET /productos/{id_producto}) hecha (commit `c5109e7`) y MDX-020 (POST /productos) hecha (5 MUnit en verde y prueba manual). El 16 tuvo poco espacio y otras cosas que hacer; no miró el cronómetro todo el tiempo.
+- Haré: MDX-021 (PATCH /productos/{id_producto}), como cambio de alcance.
+- Bloqueos: de tiempo: hoy 3 bloques seguros. Cabe dentro del impedimento 1 (disponibilidad).
+- Bloques: 15-dic: ninguno en `bloques.md`. 16-dic: 2 bloques completos (14:36–15:39, 1 h). Sprint: 32 de 32 puntos hechos (25 del compromiso + MDX-019 y MDX-020); con MDX-021, 32 de 34; quedan 3 días hábiles (17, 18 y 21-dic).
+- Al cierre del día: MDX-021 hecha (4 MUnit en verde, Postman con `pdto-5`). Sprint: 34 de 34 puntos.
 
 ## Impedimentos
 | # | Desde | Qué bloquea | Historia | Acción siguiente | Estado |
